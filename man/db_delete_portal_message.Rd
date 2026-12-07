@@ -6,6 +6,12 @@
 \usage{
 db_delete_portal_message(message_id)
 }
+\arguments{
+\item{message_id}{Integer scalar. Primary key \code{message_id} to delete.}
+}
+\value{
+Integer scalar count of rows affected.
+}
 \description{
 Delete Portal Message
 }

@@ -24,50 +24,29 @@ Defaults to \code{0L}.}
 \item{closed_issues}{Integer scalar or \code{NA}. Number of issues closed since
 the previous run. Defaults to \code{0L}.}
 
-\item{conn_name}{Character scalar. Database configuration alias passed to
-\code{\link[=sql_manager]{sql_manager()}}. Defaults to \code{"dit"}.}
+\item{conn_name}{Character scalar. Database alias passed to \code{\link[=sql_manager]{sql_manager()}}.
+Defaults to \code{"dit"}.}
 }
 \value{
-Integer scalar (invisibly) indicating the number of rows affected
-(\code{1L} on success, \code{0L} on validation failure or database error).
+Integer scalar (invisibly) indicating rows affected (\code{1L} on success,
+\code{0L} on failure).
 }
 \description{
 Records the execution of a quality check by inserting a new row into
 \verb{[quality_check_log]}, capturing live, new, and closed issue counts at the
 current UTC database timestamp (\code{SYSUTCDATETIME()}).
 }
-\details{
-Inserts into \verb{[quality_check_log]} within
-\code{utils_resolve_schema("db_schema_01a")}. Count inputs (\code{live_issues},
-\code{new_issues}, \code{closed_issues}) that are \code{NULL}, length-zero, or \code{NA} are
-coerced to \code{0L}.
-}
-\section{Side Effects}{
-
-\itemize{
-\item Inserts a row into \verb{[quality_check_log]}
-\item Opens and closes a database connection via \code{\link[=sql_manager]{sql_manager()}}
-\item Writes debug start/completion entries and error logs via \code{\link[=log_event]{log_event()}}
-}
-}
-
-\examples{
-\dontrun{
-db_quality_insert_log(
-  quality_check_id = 42L,
-  live_issues = 10L,
-  new_issues = 3L,
-  closed_issues = 2L
-)
-}
-}
 \seealso{
-\code{\link[=db_quality_get_all]{db_quality_get_all()}}, \code{\link[=db_quality_get_data]{db_quality_get_data()}},
-\code{\link[=utils_db_execute]{utils_db_execute()}}, \code{\link[=log_event]{log_event()}}
-
 Other quality database functions:
+\code{\link[=db_quality_close_resolved]{db_quality_close_resolved()}},
 \code{\link[=db_quality_get_all]{db_quality_get_all()}},
+\code{\link[=db_quality_get_checks_with_logs]{db_quality_get_checks_with_logs()}},
 \code{\link[=db_quality_get_dashboard_records]{db_quality_get_dashboard_records()}},
-\code{\link[=db_quality_get_data]{db_quality_get_data()}}
+\code{\link[=db_quality_get_data]{db_quality_get_data()}},
+\code{\link[=db_quality_get_live_issues]{db_quality_get_live_issues()}},
+\code{\link[=db_quality_insert_new]{db_quality_insert_new()}},
+\code{\link[=db_quality_pull_existing]{db_quality_pull_existing()}},
+\code{\link[=db_quality_run_check]{db_quality_run_check()}},
+\code{\link[=db_quality_update_existing]{db_quality_update_existing()}}
 }
 \concept{quality database functions}

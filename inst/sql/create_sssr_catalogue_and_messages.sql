@@ -3,18 +3,18 @@
 -- Repository: DFE-Digital/dauPortalTools
 -- Purpose: Companion DDL script to inst/sql/create_sssr_schema.sql creating
 --          the shared portal messaging, app directory, and data catalogue tables
---          in [Data_Insight_Team].[01_SSSR].
+--          in [Data_Insight_Team].
 --
--- Prerequisites: Run inst/sql/create_sssr_schema.sql first (requires [01_SSSR].[users]).
+-- Prerequisites: Run inst/sql/create_sssr_schema.sql first (requires [users]).
 --
 -- Tables Created (in dependency order):
---   1. [01_SSSR].[portal_messages]
---   2. [01_SSSR].[app_list]
---   3. [01_SSSR].[app_maintainers]
---   4. [01_SSSR].[data_type]
---   5. [01_SSSR].[data_table]
---   6. [01_SSSR].[data_table_owners]
---   7. [01_SSSR].[app_data_links]
+--   1. [portal_messages]
+--   2. [app_list]
+--   3. [app_maintainers]
+--   4. [data_type]
+--   5. [data_table]
+--   6. [data_table_owners]
+--   7. [app_data_links]
 -- ==============================================================================
 
 USE [Data_Insight_Team];
@@ -28,19 +28,19 @@ GO
 -- ==============================================================================
 -- 1. CLEANUP PHASE (Child Tables First)
 -- ==============================================================================
-DROP TABLE IF EXISTS [01_SSSR].[app_data_links];
-DROP TABLE IF EXISTS [01_SSSR].[data_table_owners];
-DROP TABLE IF EXISTS [01_SSSR].[data_table];
-DROP TABLE IF EXISTS [01_SSSR].[data_type];
-DROP TABLE IF EXISTS [01_SSSR].[app_maintainers];
-DROP TABLE IF EXISTS [01_SSSR].[app_list];
-DROP TABLE IF EXISTS [01_SSSR].[portal_messages];
+DROP TABLE IF EXISTS [app_data_links];
+DROP TABLE IF EXISTS [data_table_owners];
+DROP TABLE IF EXISTS [data_table];
+DROP TABLE IF EXISTS [data_type];
+DROP TABLE IF EXISTS [app_maintainers];
+DROP TABLE IF EXISTS [app_list];
+DROP TABLE IF EXISTS [portal_messages];
 GO
 
 -- ==============================================================================
 -- 2. PORTAL MESSAGING & BANNERS
 -- ==============================================================================
-CREATE TABLE [01_SSSR].[portal_messages] (
+CREATE TABLE [portal_messages] (
     [message_id]   INT            IDENTITY(1,1) NOT NULL,
     [message_date] DATETIME2(0)   NOT NULL CONSTRAINT [DF_portal_messages_message_date] DEFAULT (SYSUTCDATETIME()),
     [message_text] NVARCHAR(4000) NULL,
@@ -52,14 +52,14 @@ CREATE TABLE [01_SSSR].[portal_messages] (
 
     CONSTRAINT [PK_portal_messages] PRIMARY KEY CLUSTERED ([message_id] ASC),
     CONSTRAINT [FK_portal_messages_user] FOREIGN KEY ([user_id])
-        REFERENCES [01_SSSR].[users] ([user_id])
+        REFERENCES [users] ([user_id])
 ) ON [PRIMARY];
 GO
 
 -- ==============================================================================
 -- 3. APPLICATION DIRECTORY & MAINTAINERS
 -- ==============================================================================
-CREATE TABLE [01_SSSR].[app_list] (
+CREATE TABLE [app_list] (
     [app_id]          INT            IDENTITY(1,1) NOT NULL,
     [app_name]        NVARCHAR(128)  NULL,
     [app_description] VARCHAR(250)   NULL,
@@ -80,7 +80,7 @@ CREATE TABLE [01_SSSR].[app_list] (
 ) ON [PRIMARY];
 GO
 
-CREATE TABLE [01_SSSR].[app_maintainers] (
+CREATE TABLE [app_maintainers] (
     [id]           INT          IDENTITY(1,1) NOT NULL,
     [app_id]       INT          NULL,
     [user_id]      INT          NULL,
@@ -90,16 +90,16 @@ CREATE TABLE [01_SSSR].[app_maintainers] (
 
     CONSTRAINT [PK_app_maintainers] PRIMARY KEY CLUSTERED ([id] ASC),
     CONSTRAINT [FK_app_maintainers_app_id] FOREIGN KEY ([app_id])
-        REFERENCES [01_SSSR].[app_list] ([app_id]) ON DELETE CASCADE,
+        REFERENCES [app_list] ([app_id]) ON DELETE CASCADE,
     CONSTRAINT [FK_app_maintainers_user_id] FOREIGN KEY ([user_id])
-        REFERENCES [01_SSSR].[users] ([user_id])
+        REFERENCES [users] ([user_id])
 ) ON [PRIMARY];
 GO
 
 -- ==============================================================================
 -- 4. DATA ASSET CATALOGUE & LINEAGE
 -- ==============================================================================
-CREATE TABLE [01_SSSR].[data_type] (
+CREATE TABLE [data_type] (
     [type_id]          INT           IDENTITY(1,1) NOT NULL,
     [type_name]        NVARCHAR(100) NOT NULL,
     [type_description] NVARCHAR(255) NULL,
@@ -114,7 +114,7 @@ CREATE TABLE [01_SSSR].[data_type] (
 ) ON [PRIMARY];
 GO
 
-CREATE TABLE [01_SSSR].[data_table] (
+CREATE TABLE [data_table] (
     [data_id]          INT           IDENTITY(1,1) NOT NULL,
     [data_type_fk]     INT           NOT NULL,
     [data_name]        NVARCHAR(150) NOT NULL,
@@ -131,13 +131,13 @@ CREATE TABLE [01_SSSR].[data_table] (
 
     CONSTRAINT [PK_data_table] PRIMARY KEY CLUSTERED ([data_id] ASC),
     CONSTRAINT [FK_data_table_data_type] FOREIGN KEY ([data_type_fk])
-        REFERENCES [01_SSSR].[data_type] ([type_id]),
+        REFERENCES [data_type] ([type_id]),
     CONSTRAINT [CK_data_table_platform] CHECK ([platform] IN ('DataBricks', 'SQL')),
     CONSTRAINT [CK_data_table_source_scope] CHECK ([source_scope] IN ('External', 'Internal', 'DAU'))
 ) ON [PRIMARY];
 GO
 
-CREATE TABLE [01_SSSR].[data_table_owners] (
+CREATE TABLE [data_table_owners] (
     [owner_link_id] INT          IDENTITY(1,1) NOT NULL,
     [data_id]       INT          NOT NULL,
     [user_id]       INT          NOT NULL,
@@ -149,13 +149,13 @@ CREATE TABLE [01_SSSR].[data_table_owners] (
 
     CONSTRAINT [PK_data_table_owners] PRIMARY KEY CLUSTERED ([owner_link_id] ASC),
     CONSTRAINT [FK_data_table_owners_data] FOREIGN KEY ([data_id])
-        REFERENCES [01_SSSR].[data_table] ([data_id]) ON DELETE CASCADE,
+        REFERENCES [data_table] ([data_id]) ON DELETE CASCADE,
     CONSTRAINT [FK_data_table_owners_user] FOREIGN KEY ([user_id])
-        REFERENCES [01_SSSR].[users] ([user_id]) ON DELETE CASCADE
+        REFERENCES [users] ([user_id]) ON DELETE CASCADE
 ) ON [PRIMARY];
 GO
 
-CREATE TABLE [01_SSSR].[app_data_links] (
+CREATE TABLE [app_data_links] (
     [link_id]       INT          IDENTITY(1,1) NOT NULL,
     [app_id]        INT          NOT NULL,
     [data_id]       INT          NOT NULL,
@@ -168,9 +168,9 @@ CREATE TABLE [01_SSSR].[app_data_links] (
 
     CONSTRAINT [PK_app_data_links] PRIMARY KEY CLUSTERED ([link_id] ASC),
     CONSTRAINT [FK_app_data_links_app] FOREIGN KEY ([app_id])
-        REFERENCES [01_SSSR].[app_list] ([app_id]) ON DELETE CASCADE,
+        REFERENCES [app_list] ([app_id]) ON DELETE CASCADE,
     CONSTRAINT [FK_app_data_links_data] FOREIGN KEY ([data_id])
-        REFERENCES [01_SSSR].[data_table] ([data_id]) ON DELETE CASCADE,
+        REFERENCES [data_table] ([data_id]) ON DELETE CASCADE,
     CONSTRAINT [CK_app_data_links_access_mode] CHECK ([access_mode] IN ('READ_WRITE', 'WRITE', 'READ'))
 ) ON [PRIMARY];
 GO

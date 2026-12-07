@@ -16,7 +16,7 @@ This document describes the end‑to‑end data flow, schemas, ERDs, and identit
 
 ```mermaid
 flowchart TD
-    A[User Client Session<br>HTTP Headers / Local Dev] -->|raw_token| B[db_user_create Helper]
+    A[User Client Session<br>HTTP Headers / Local Dev] -->|raw_token| B[utils_resolve_user Helper]
     B -->|Cascade 1: Fast Match| C{users Registry}
     B -->|Cascade 2: Slower Match| D[user_identity_aliases]
     D -->|Translate to canonical email| C
@@ -142,31 +142,31 @@ erDiagram
 ```
 Source Data
 Core Platform Config & Security Schema — 01_SSSR
-[01_SSSR].[users]: Master corporate user registry mapping canonical accounts to a unique tracking integer identifier.
+[users]: Master corporate user registry mapping canonical accounts to a unique tracking integer identifier.
 
-[01_SSSR].[user_identity_aliases]: Lookup index mapping diverse single sign-on or environment token strings to their verified email addresses.
+[user_identity_aliases]: Lookup index mapping diverse single sign-on or environment token strings to their verified email addresses.
 
-[01_SSSR].[roles_config]: Reference catalog tracking active access tiers across the platform ecosystem.
+[roles_config]: Reference catalog tracking active access tiers across the platform ecosystem.
 
-[01_SSSR].[permissions_config]: Fine-grained authorization tokens mapped to distinct interface features.
+[permissions_config]: Fine-grained authorization tokens mapped to distinct interface features.
 
-[01_SSSR].[role_permissions]: Relationship junction connecting configuration rules to designated platform roles.
+[role_permissions]: Relationship junction connecting configuration rules to designated platform roles.
 
-[01_SSSR].[user_role_assignments]: Application permissions matrix verifying active access scopes. Features soft-delete audit hooks.
+[user_role_assignments]: Application permissions matrix verifying active access scopes. Features soft-delete audit hooks.
 
-[01_SSSR].[apps_config]: Master inventory tracking deployed applications, routing addresses, and connection targets.
+[apps_config]: Master inventory tracking deployed applications, routing addresses, and connection targets.
 
-[01_SSSR].[environments_config]: Isolated identifiers segmenting Local Development, Test/QA, and Production run environments.
+[environments_config]: Isolated identifiers segmenting Local Development, Test/QA, and Production run environments.
 
-[01_SSSR].[app_analytics]: Standardized tracking database capturing internal navigation actions and user event triggers.
+[app_analytics]: Standardized tracking database capturing internal navigation actions and user event triggers.
 
-[01_SSSR].[audit_logs]: High-fidelity transactional database audit ledger detailing structural table mutations.
+[audit_logs]: High-fidelity transactional database audit ledger detailing structural table mutations.
 
 Technical Workflows
 Identity Resolution & Just-In-Time Onboarding Pipeline
 Purpose: Convert raw username or email string tokens safely into normalized user_id integer primary keys at session startup before rendering active UI.
 
-Run Cadence: Executed dynamically inside Shiny server initialization hooks via dauPortalTools::db_user_create().
+Run Cadence: Executed dynamically inside Shiny server initialization hooks via dauPortalTools::utils_resolve_user().
 
 Process Flow:
 
@@ -181,11 +181,11 @@ flowchart LR
 D -- No (Slowest Path) --> F[JIT Provision New User] --> G[Write user row] --> C
 Extract: Intercept token string inputs via active directory connection headers or local workspace environment properties.
 
-Fast-Path Check: Evaluate if the input directly matches an existing record inside [01_SSSR].[users]. If a match occurs, return the user_id.
+Fast-Path Check: Evaluate if the input directly matches an existing record inside [users]. If a match occurs, return the user_id.
 
-Alias Evaluation: Fall back to [01_SSSR].[user_identity_aliases] if unmatched to resolve corporate shorthands to target email accounts.
+Alias Evaluation: Fall back to [user_identity_aliases] if unmatched to resolve corporate shorthands to target email accounts.
 
-Provision: If completely new, execute an automated insert into [01_SSSR].[users], setting default parameters and returning the identity key.
+Provision: If completely new, execute an automated insert into [users], setting default parameters and returning the identity key.
 
 Transactional Auditing Framework
 Purpose: Record all row insertions, balance changes, or structural record mutations across production datasets to maintain a complete historical trace.
@@ -204,7 +204,7 @@ Trigger: A database mutation query executes inside an active user dashboard sess
 
 Context Enrichment: The package evaluates the context to determine the calling app_id and execution env_id (e.g., Development vs. Production).
 
-Log Execution: The application executes a structured insert to [01_SSSR].[audit_logs], recording the modified table, targeted record primary key, execution type, and details of the operation.
+Log Execution: The application executes a structured insert to [audit_logs], recording the modified table, targeted record primary key, execution type, and details of the operation.
 
 Outputs
 Unified Access Security Logs: Comprehensive system review sheets used to audit user permissions across the environment.
@@ -312,13 +312,13 @@ erDiagram
 
 ### Table Reference
 
-* **`[01_SSSR].[portal_messages]`**: Service announcements and operational banners queried via `db_get_portal_messages()`. Supports global (`app_id = 1`) and app-specific scoping, priority ordering (`1` = urgent/alert, `2` = standard), and soft deletion (`is_active`).
-* **`[01_SSSR].[app_list]`**: Metadata catalogue of DAU applications (`version`, `team`, `update_cycle`, `reviewed_date`, `app_guidance`) surfaced in SLIC (`dau-sssr-finally`) and portal `About` pages.
-* **`[01_SSSR].[app_maintainers]`**: Maps primary and secondary technical maintainers (`user_id`, `is_primary`) to entries in `app_list`.
-* **`[01_SSSR].[data_type]`**: Lookup defining dataset classifications (`type_name`, `type_colour` hex badge).
-* **`[01_SSSR].[data_table]`**: Central data asset register recording physical SQL Server or Databricks tables (`platform` in `'SQL'`, `'DataBricks'`), governance tier (`source_scope` in `'DAU'`, `'Internal'`, `'External'`), primary key column (`data_pk`), and descriptions.
-* **`[01_SSSR].[data_table_owners]`**: Maps canonical `users` to owned `data_table` records (`is_primary`).
-* **`[01_SSSR].[app_data_links]`**: Many-to-many lineage bridge mapping `app_list` applications to `data_table` assets with explicit `access_mode` (`'READ'`, `'WRITE'`, `'READ_WRITE'`).
+* **`[portal_messages]`**: Service announcements and operational banners queried via `db_get_portal_messages()`. Supports global (`app_id = 1`) and app-specific scoping, priority ordering (`1` = urgent/alert, `2` = standard), and soft deletion (`is_active`).
+* **`[app_list]`**: Metadata catalogue of DAU applications (`version`, `team`, `update_cycle`, `reviewed_date`, `app_guidance`) surfaced in SLIC (`dau-sssr-finally`) and portal `About` pages.
+* **`[app_maintainers]`**: Maps primary and secondary technical maintainers (`user_id`, `is_primary`) to entries in `app_list`.
+* **`[data_type]`**: Lookup defining dataset classifications (`type_name`, `type_colour` hex badge).
+* **`[data_table]`**: Central data asset register recording physical SQL Server or Databricks tables (`platform` in `'SQL'`, `'DataBricks'`), governance tier (`source_scope` in `'DAU'`, `'Internal'`, `'External'`), primary key column (`data_pk`), and descriptions.
+* **`[data_table_owners]`**: Maps canonical `users` to owned `data_table` records (`is_primary`).
+* **`[app_data_links]`**: Many-to-many lineage bridge mapping `app_list` applications to `data_table` assets with explicit `access_mode` (`'READ'`, `'WRITE'`, `'READ_WRITE'`).
 
 ### R Function Mapping (`dauPortalTools`)
 

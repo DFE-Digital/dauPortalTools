@@ -1,18 +1,17 @@
-test_that("db_get_sig_change_w_region returns query results", {
+test_that("db_sigchange_get_all returns query results", {
   fake_df <- data.frame(
-    sig_change_id = 1,
-    URN = 123456,
-    gor_name = "South East",
-    DateStamp = as.Date("2024-01-01"),
+    sig_change_id = 1L,
+    urn = 100001L,
+    gor_name = "North West",
     stringsAsFactors = FALSE
   )
 
-  out <- db_get_sig_change_w_region(
-    db_get_query = function(conn, query) fake_df
+  testthat::local_mocked_bindings(
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_get_query = function(conn, query) fake_df
   )
 
-  expect_s3_class(out, "data.frame")
-  expect_equal(nrow(out), 1)
-  expect_equal(out$gor_name[1], "South East")
-  expect_match(.last_log_event, "Finished db_get_sig_change_w_region")
+  out <- db_sigchange_get_all()
+  expect_equal(out, fake_df)
 })

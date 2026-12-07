@@ -20,17 +20,17 @@ logged-in user, or \code{NULL} if an error occurs.
 \description{
 Inserts a \code{"Load"} / \code{"Initial Load"} telemetry record into \verb{[app_analytics]}
 and returns the user's canonical primary key \code{user_id} resolved via
-\code{\link[=db_user_create]{db_user_create()}}.
+\code{\link[=utils_resolve_user]{utils_resolve_user()}}.
 }
 \details{
 Resolves \code{app_id} via \code{\link[=utils_get_app_id]{utils_get_app_id()}}, \code{env_id} via
-\code{\link[=utils_resolve_env_id]{utils_resolve_env_id()}}, and \code{user_id} via \code{\link[=db_user_create]{db_user_create()}}, then inserts
+\code{\link[=utils_resolve_env_id]{utils_resolve_env_id()}}, and \code{user_id} via \code{\link[=utils_resolve_user]{utils_resolve_user()}}, then inserts
 into \verb{[app_analytics]} within \code{utils_resolve_schema("db_schema_01sr")}.
 }
 \section{Side Effects}{
 
 \itemize{
-\item Provisions/resolves user record via \code{\link[=db_user_create]{db_user_create()}}
+\item Provisions/resolves user record via \code{\link[=utils_resolve_user]{utils_resolve_user()}}
 \item Inserts a row into \verb{[app_analytics]}
 \item Opens and closes a database connection via \code{\link[=sql_manager]{sql_manager()}}
 \item Writes debug start/completion entries and error logs via \code{\link[=log_event]{log_event()}}
@@ -44,7 +44,7 @@ uid <- db_analytics_record_login(user = "bsmith7")
 }
 \seealso{
 \code{\link[=db_analytics_record_download]{db_analytics_record_download()}}, \code{\link[=db_analytics_insert]{db_analytics_insert()}},
-\code{\link[=db_user_create]{db_user_create()}}
+\code{\link[=utils_resolve_user]{utils_resolve_user()}}
 
 Other analytics database functions:
 \code{\link[=db_analytics_get_all]{db_analytics_get_all()}},

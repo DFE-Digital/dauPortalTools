@@ -7,11 +7,11 @@
 log_user_action(user_id, page_name, action_type, element_id)
 }
 \arguments{
-\item{user_id}{Integer. The executing session profile key.}
+\item{user_id}{Integer scalar. The executing session profile key.}
 
 \item{page_name}{Character scalar. Source location visibility frame.}
 
-\item{action_type}{Character scalar. Standard tracking verb ('Click', 'Download').}
+\item{action_type}{Character scalar. Standard tracking verb (e.g., \code{"Click"}, \code{"Download"}).}
 
 \item{element_id}{Character scalar. Specific element identifier token.}
 }
@@ -19,5 +19,9 @@ log_user_action(user_id, page_name, action_type, element_id)
 \code{NULL}, invisibly.
 }
 \description{
-High-level wrapper tracking custom actions like download activations or filter fires.
+High-level wrapper tracking custom actions like download activations or
+filter fires into \verb{[app_analytics]} via \code{\link[=db_analytics_insert]{db_analytics_insert()}}.
+}
+\seealso{
+\code{\link[=log_page_view]{log_page_view()}}, \code{\link[=db_analytics_insert]{db_analytics_insert()}}
 }

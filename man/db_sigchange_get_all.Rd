@@ -68,9 +68,9 @@ connection or query error occurs:
 }
 }
 \description{
-Retrieves all significant change cases from \verb{[01_sigchange].[tracker]},
+Retrieves all significant change cases from \verb{[tracker]},
 enriched with Government Office Region (GOR) metadata from the latest
-\verb{[00_Core].[Edubase]} snapshot and human-readable type descriptions from
+\verb{[Edubase]} snapshot and human-readable type descriptions from
 \verb{[sigchangetype]} and \verb{[giaschangetype]}.
 }
 \details{

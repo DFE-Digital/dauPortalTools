@@ -42,7 +42,7 @@ database error:
 }
 \description{
 Retrieves field-level GIAS before/after change records from
-\verb{[01_sigchange].[gias_changes]}, joined to \verb{[giaschangetype]} for human-readable
+\verb{[gias_changes]}, joined to \verb{[giaschangetype]} for human-readable
 type labels and target Edubase column mappings. Optionally filters to a single
 \code{sig_change_id} or active records only.
 }

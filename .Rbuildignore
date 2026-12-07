@@ -1,7 +1,9 @@
+^\.github$
+^manifest\.json$
+^Readme\.md$
+^logs$
+^config\.yml$
 ^renv$
 ^renv\.lock$
-^dauPortalTools\.Rproj$
-^\.Rproj\.user$
-^logs
-config.yml
-config.yaml
+^codebase_dump.*\.txt$
+^Untitled.*\.txt$

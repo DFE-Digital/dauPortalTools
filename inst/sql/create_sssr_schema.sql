@@ -11,16 +11,16 @@ GO
 -- =================================================================================
 PRINT 'Starting database cleanup...';
 
-DROP TABLE IF EXISTS [01_SSSR].[audit_logs];
-DROP TABLE IF EXISTS [01_SSSR].[app_analytics];
-DROP TABLE IF EXISTS [01_SSSR].[role_permissions];
-DROP TABLE IF EXISTS [01_SSSR].[permissions_config];
-DROP TABLE IF EXISTS [01_SSSR].[user_role_assignments];
-DROP TABLE IF EXISTS [01_SSSR].[user_identity_aliases];
-DROP TABLE IF EXISTS [01_SSSR].[users];
-DROP TABLE IF EXISTS [01_SSSR].[apps_config];
-DROP TABLE IF EXISTS [01_SSSR].[roles_config];
-DROP TABLE IF EXISTS [01_SSSR].[environments_config];
+DROP TABLE IF EXISTS [audit_logs];
+DROP TABLE IF EXISTS [app_analytics];
+DROP TABLE IF EXISTS [role_permissions];
+DROP TABLE IF EXISTS [permissions_config];
+DROP TABLE IF EXISTS [user_role_assignments];
+DROP TABLE IF EXISTS [user_identity_aliases];
+DROP TABLE IF EXISTS [users];
+DROP TABLE IF EXISTS [apps_config];
+DROP TABLE IF EXISTS [roles_config];
+DROP TABLE IF EXISTS [environments_config];
 
 PRINT 'All target SSSR tables successfully dropped.';
 GO
@@ -32,7 +32,7 @@ GO
 PRINT 'Creating lookup and configuration tables...';
 
 -- A. ENVIRONMENTS CONFIGURATION
-CREATE TABLE [01_SSSR].[environments_config](
+CREATE TABLE [environments_config](
     [env_id] [tinyint] IDENTITY(1,1) NOT NULL,
     [env_name] [nvarchar](20) NOT NULL,                                 -- 'dev', 'test', 'prod'
     [friendly_name] [nvarchar](50) NOT NULL,                           -- 'Local Development', 'Production'
@@ -42,7 +42,7 @@ CREATE TABLE [01_SSSR].[environments_config](
 ) ON [PRIMARY];
 
 -- B. ROLES CONFIGURATION
-CREATE TABLE [01_SSSR].[roles_config](
+CREATE TABLE [roles_config](
     [role_id] [int] IDENTITY(1,1) NOT NULL,
     [role_name] [nvarchar](50) NOT NULL,                                 -- 'admin', 'regional_admin'
     [friendly_name] [nvarchar](100) NOT NULL,                           -- 'Admin', 'Regional Admin'
@@ -53,7 +53,7 @@ CREATE TABLE [01_SSSR].[roles_config](
 ) ON [PRIMARY];
 
 -- C. PERMISSIONS CONFIGURATION (Dynamic Feature Flags)
-CREATE TABLE [01_SSSR].[permissions_config](
+CREATE TABLE [permissions_config](
     [permission_id] [int] IDENTITY(1,1) NOT NULL,
     [permission_name] [nvarchar](75) NOT NULL,                           -- 'can_delete_records', 'can_view_pii'
     [friendly_name] [nvarchar](100) NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE [01_SSSR].[permissions_config](
 ) ON [PRIMARY];
 
 -- D. APPLICATIONS CONFIGURATION
-CREATE TABLE [01_SSSR].[apps_config](
+CREATE TABLE [apps_config](
     [app_id] [int] IDENTITY(1,1) NOT NULL,
     [app_name] [nvarchar](128) NOT NULL,
     [app_description] [nvarchar](500) NULL,
@@ -84,7 +84,7 @@ GO
 PRINT 'Creating identity tables...';
 
 -- E. MASTER USERS REGISTER
-CREATE TABLE [01_SSSR].[users](
+CREATE TABLE [users](
     [user_id] [int] IDENTITY(1,1) NOT NULL,
     [username] [nvarchar](100) NULL,                                    -- Nullable for email-first registration
     [email] [nvarchar](255) NOT NULL,                                   -- Strict corporate identity anchor
@@ -96,11 +96,11 @@ CREATE TABLE [01_SSSR].[users](
 
 -- Unique index to keep non-NULL usernames unique
 CREATE UNIQUE NONCLUSTERED INDEX [UIX_users_username_filtered]
-ON [01_SSSR].[users]([username])
+ON [users]([username])
 WHERE [username] IS NOT NULL;
 
 -- F. USER IDENTITY ALIASES
-CREATE TABLE [01_SSSR].[user_identity_aliases](
+CREATE TABLE [user_identity_aliases](
     [username_alias] [nvarchar](100) NOT NULL,                          -- 'bsmith7' or full UPN email
     [email_address] [nvarchar](255) NOT NULL,                           -- Maps directly to SSSR.users email
     [created_at] [datetime2](7) NOT NULL CONSTRAINT [DF_user_identity_aliases_created_at] DEFAULT (SYSUTCDATETIME()),
@@ -116,17 +116,17 @@ GO
 PRINT 'Creating relationship and junction tables...';
 
 -- G. ROLE PERMISSIONS (Maps permissions directly to roles)
-CREATE TABLE [01_SSSR].[role_permissions](
+CREATE TABLE [role_permissions](
     [role_id] [int] NOT NULL,
     [permission_id] [int] NOT NULL,
     
     CONSTRAINT [PK_role_permissions] PRIMARY KEY CLUSTERED ([role_id] ASC, [permission_id] ASC),
-    CONSTRAINT [FK_role_permissions_role] FOREIGN KEY ([role_id]) REFERENCES [01_SSSR].[roles_config] ([role_id]) ON DELETE CASCADE,
-    CONSTRAINT [FK_role_permissions_permission] FOREIGN KEY ([permission_id]) REFERENCES [01_SSSR].[permissions_config] ([permission_id]) ON DELETE CASCADE
+    CONSTRAINT [FK_role_permissions_role] FOREIGN KEY ([role_id]) REFERENCES [roles_config] ([role_id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_role_permissions_permission] FOREIGN KEY ([permission_id]) REFERENCES [permissions_config] ([permission_id]) ON DELETE CASCADE
 ) ON [PRIMARY];
 
 -- H. USER ROLE ASSIGNMENTS (With Soft-Delete Auditing)
-CREATE TABLE [01_SSSR].[user_role_assignments](
+CREATE TABLE [user_role_assignments](
     [assignment_id] [int] IDENTITY(1,1) NOT NULL,
     [user_id] [int] NOT NULL,
     [role_id] [int] NOT NULL,
@@ -140,10 +140,10 @@ CREATE TABLE [01_SSSR].[user_role_assignments](
     CONSTRAINT [PK_user_role_assignments] PRIMARY KEY CLUSTERED ([assignment_id] ASC),
     CONSTRAINT [UQ_user_role_app_assignment] UNIQUE NONCLUSTERED ([user_id] ASC, [role_id] ASC, [app_id] ASC),
     
-    CONSTRAINT [FK_user_role_assignments_user_id] FOREIGN KEY ([user_id]) REFERENCES [01_SSSR].[users] ([user_id]),
-    CONSTRAINT [FK_user_role_assignments_role_id] FOREIGN KEY ([role_id]) REFERENCES [01_SSSR].[roles_config] ([role_id]),
-    CONSTRAINT [FK_user_role_assignments_assigned_by] FOREIGN KEY ([assigned_by]) REFERENCES [01_SSSR].[users] ([user_id]),
-    CONSTRAINT [FK_user_role_assignments_revoked_by] FOREIGN KEY ([revoked_by]) REFERENCES [01_SSSR].[users] ([user_id])
+    CONSTRAINT [FK_user_role_assignments_user_id] FOREIGN KEY ([user_id]) REFERENCES [users] ([user_id]),
+    CONSTRAINT [FK_user_role_assignments_role_id] FOREIGN KEY ([role_id]) REFERENCES [roles_config] ([role_id]),
+    CONSTRAINT [FK_user_role_assignments_assigned_by] FOREIGN KEY ([assigned_by]) REFERENCES [users] ([user_id]),
+    CONSTRAINT [FK_user_role_assignments_revoked_by] FOREIGN KEY ([revoked_by]) REFERENCES [users] ([user_id])
 ) ON [PRIMARY];
 GO
 
@@ -154,7 +154,7 @@ GO
 PRINT 'Creating telemetry and audit tables...';
 
 -- I. APPLICATION PERFORMANCE & EVENT TELEMETRY
-CREATE TABLE [01_SSSR].[app_analytics](
+CREATE TABLE [app_analytics](
     [analytics_id] [int] IDENTITY(1,1) NOT NULL,
     [user_id] [int] NOT NULL,
     [app_id] [int] NOT NULL,
@@ -165,13 +165,13 @@ CREATE TABLE [01_SSSR].[app_analytics](
     [action_sub_type] [nvarchar](255) NULL,
 
     CONSTRAINT [PK_app_analytics] PRIMARY KEY CLUSTERED ([analytics_id] ASC),
-    CONSTRAINT [FK_app_analytics_users] FOREIGN KEY ([user_id]) REFERENCES [01_SSSR].[users] ([user_id]),
-    CONSTRAINT [FK_app_analytics_apps] FOREIGN KEY ([app_id]) REFERENCES [01_SSSR].[apps_config] ([app_id]),
-    CONSTRAINT [FK_app_analytics_envs] FOREIGN KEY ([env_id]) REFERENCES [01_SSSR].[environments_config] ([env_id])
+    CONSTRAINT [FK_app_analytics_users] FOREIGN KEY ([user_id]) REFERENCES [users] ([user_id]),
+    CONSTRAINT [FK_app_analytics_apps] FOREIGN KEY ([app_id]) REFERENCES [apps_config] ([app_id]),
+    CONSTRAINT [FK_app_analytics_envs] FOREIGN KEY ([env_id]) REFERENCES [environments_config] ([env_id])
 ) ON [PRIMARY];
 
 -- J. UNIFIED PLATFORM AUDIT LOG
-CREATE TABLE [01_SSSR].[audit_logs](
+CREATE TABLE [audit_logs](
     [audit_id] [bigint] IDENTITY(1,1) NOT NULL,
     [app_id] [int] NOT NULL,                                            -- Switched to INT FK for relational normalization
     [user_id] [int] NOT NULL,
@@ -183,9 +183,9 @@ CREATE TABLE [01_SSSR].[audit_logs](
     [created_date] [datetime2](7) NOT NULL CONSTRAINT [DF_audit_logs_created_date] DEFAULT (SYSUTCDATETIME()),
 
     CONSTRAINT [PK_audit_logs] PRIMARY KEY CLUSTERED ([audit_id] ASC),
-    CONSTRAINT [FK_audit_logs_user_id] FOREIGN KEY ([user_id]) REFERENCES [01_SSSR].[users] ([user_id]),
-    CONSTRAINT [FK_audit_logs_apps] FOREIGN KEY ([app_id]) REFERENCES [01_SSSR].[apps_config] ([app_id]),
-    CONSTRAINT [FK_audit_logs_envs] FOREIGN KEY ([env_id]) REFERENCES [01_SSSR].[environments_config] ([env_id])
+    CONSTRAINT [FK_audit_logs_user_id] FOREIGN KEY ([user_id]) REFERENCES [users] ([user_id]),
+    CONSTRAINT [FK_audit_logs_apps] FOREIGN KEY ([app_id]) REFERENCES [apps_config] ([app_id]),
+    CONSTRAINT [FK_audit_logs_envs] FOREIGN KEY ([env_id]) REFERENCES [environments_config] ([env_id])
 ) ON [PRIMARY];
 GO
 
@@ -196,24 +196,24 @@ GO
 PRINT 'Pre-populating core reference data...';
 
 -- Seed Environments
-INSERT INTO [01_SSSR].[environments_config] ([env_name], [friendly_name])
+INSERT INTO [environments_config] ([env_name], [friendly_name])
 VALUES ('dev', 'Development'), ('test', 'Testing/QA'), ('prod', 'Production');
 
 -- Seed Roles
-SET IDENTITY_INSERT [01_SSSR].[roles_config] ON;
-INSERT INTO [01_SSSR].[roles_config] ([role_id], [role_name], [friendly_name], [description])
+SET IDENTITY_INSERT [roles_config] ON;
+INSERT INTO [roles_config] ([role_id], [role_name], [friendly_name], [description])
 VALUES 
 (1, 'admin', 'Admin', 'System-wide administrator with full access'),
 (2, 'regional_admin', 'Regional Admin', 'Administrator for regional operations');
-SET IDENTITY_INSERT [01_SSSR].[roles_config] OFF;
+SET IDENTITY_INSERT [roles_config] OFF;
 
 -- Seed Apps Directory
-SET IDENTITY_INSERT [01_SSSR].[apps_config] ON;
-INSERT INTO [01_SSSR].[apps_config] ([app_id], [app_name], [linking_column], [linking_table], [app_description], [app_url], [is_active])
+SET IDENTITY_INSERT [apps_config] ON;
+INSERT INTO [apps_config] ([app_id], [app_name], [linking_column], [linking_table], [app_description], [app_url], [is_active])
 VALUES 
 (1,  N'Warning Notices portal', N'twn_id', N'[01_AIDT].[twn_all_notices]', NULL, N'https://rsconnect/rsc/warning-notice-portal/', 1),
 (2,  N'Warning Notices Online Notices', N'post_twn_id', N'[01_AIDT].[twn_post_notices]', NULL, NULL, 0),
-(3,  N'Significant Change Tracker', N'sig_change_id', N'[01_sigchange].[tracker]', NULL, N'https://rsconnect/rsc/sig-change-portal/', 1),
+(3,  N'Significant Change Tracker', N'sig_change_id', N'[tracker]', NULL, N'https://rsconnect/rsc/sig-change-portal/', 1),
 (4,  N'Portal Tools Test', NULL, NULL, NULL, NULL, 0),
 (5,  N'ATsAT-User-Portal', N'na', N'na', N'Defunct Strategic Conversation PowerApp', NULL, 0),
 (6,  N'Recording Significant Change', N'na', N'na', N'Defunct Significant Change PowerApp', NULL, 0),
@@ -223,7 +223,7 @@ VALUES
 (10, N'rise-flow-identification', NULL, NULL, NULL, NULL, 0),
 (11, N'RISE Universal Hubs Portal', NULL, NULL, N'RISE Universal Hubs Portal', NULL, 1),
 (13, N'dauPortalTools', N'na', N'na', NULL, NULL, 0);
-SET IDENTITY_INSERT [01_SSSR].[apps_config] OFF;
+SET IDENTITY_INSERT [apps_config] OFF;
 GO
 
 PRINT 'Database setup completed successfully! All tables ready under the [01_SSSR] schema.';

@@ -137,7 +137,7 @@ erDiagram
 
 ## 2. Identity & Role-Based Access Control (RBAC)
 
-### 2.1 `[01_SSSR].[users]`
+### 2.1 `[users]`
 Canonical user directory provisioned automatically on first login via `dauPortalTools::utils_record_login()`.
 
 | Column | Type | Null | Default / Constraint | Description |
@@ -148,7 +148,7 @@ Canonical user directory provisioned automatically on first login via `dauPortal
 | `created_at` | `datetime2(7)` | No | `sysutcdatetime()` | First login timestamp. |
 | `last_login` | `datetime2(0)` | Yes | — | Most recent session start timestamp. |
 
-### 2.2 `[01_SSSR].[roles_config]`
+### 2.2 `[roles_config]`
 Master lookup of available application roles across the DAU portal suite.
 
 | Column | Type | Null | Default / Constraint | Description |
@@ -158,7 +158,7 @@ Master lookup of available application roles across the DAU portal suite.
 | `friendly_name` | `nvarchar(100)` | No | — | Human-readable label shown in UI badges and admin panels. |
 | `description` | `nvarchar(255)` | Yes | — | Scope and permissions granted by the role. |
 
-### 2.3 `[01_SSSR].[user_role_assignments]`
+### 2.3 `[user_role_assignments]`
 Maps users to roles scoped to a specific `app_id`, supporting soft revocation with full audit history.
 
 | Column | Type | Null | Default / Constraint | Description |
@@ -177,11 +177,11 @@ Maps users to roles scoped to a specific `app_id`, supporting soft revocation wi
 
 ## 3. Application Configuration, Telemetry & Banners
 
-### 3.1 `[01_SSSR].[apps_config]` & `[01_SSSR].[environments_config]`
+### 3.1 `[apps_config]` & `[environments_config]`
 * **`apps_config`**: Registers each portal (`app_id`, `app_name`, `app_url`, `linking_table`, `linking_column`, `is_active`) used by `dauPortalTools` for telemetry, role scoping, and cross-app navigation.
 * **`environments_config`**: Lookup table defining deployment tiers (`env_id`: e.g., Dev, Test, Prod) referenced by `app_analytics`.
 
-### 3.2 `[01_SSSR].[app_analytics]`
+### 3.2 `[app_analytics]`
 Centralised usage telemetry table populated automatically by `dauPortalTools` page/action trackers.
 
 | Column | Type | Null | Default / Constraint | Description |
@@ -195,7 +195,7 @@ Centralised usage telemetry table populated automatically by `dauPortalTools` pa
 | `action_type` | `nvarchar(50)` | No | — | Event category (e.g., `page_view`, `filter`, `update`, `export`). |
 | `action_sub_type` | `nvarchar(255)` | Yes | — | Optional granular event metadata. |
 
-### 3.3 `[01_SSSR].[portal_messages]`
+### 3.3 `[portal_messages]`
 Stores global and app-specific service banners rendered at the top of DAU portals.
 
 | Column | Type | Null | Default / Constraint | Description |
@@ -215,7 +215,7 @@ Stores global and app-specific service banners rendered at the top of DAU portal
 
 Used by the SLIC Hub (`dau-sssr-finally`) and `page-about.R` / `page-user.R` across portals to surface live app metadata, maintainers, and lineage:
 
-* **`[01_SSSR].[app_list]` & `[01_SSSR].[app_maintainers]`**: Tracks registered portals (`version`, `team`, `update_cycle`, `reviewed_date`, `app_guidance`) and their primary/secondary technical maintainers (`is_primary`). *(Note: `FK_app_maintainers_app_id` currently points to `[01_AIDT].[app_list]`—align to `[01_SSSR].[app_list]` if migrating legacy constraints).*
-* **`[01_SSSR].[data_type]`**: Categorises data assets (`type_name`, `type_colour` defaulting to `#1d70b8`).
-* **`[01_SSSR].[data_table]` & `[01_SSSR].[data_table_owners]`**: Registers underlying SQL/Databricks tables (`platform`, `source_scope`: `DAU`/`Internal`/`External`, `data_pk`) and assigns data owners (`user_id`, `is_primary`).
-* **`[01_SSSR].[app_data_links]`**: Many-to-many bridge recording which apps consume which `data_table` assets and under what `access_mode` (`READ`, `WRITE`, `READ_WRITE`).
+* **`[app_list]` & `[app_maintainers]`**: Tracks registered portals (`version`, `team`, `update_cycle`, `reviewed_date`, `app_guidance`) and their primary/secondary technical maintainers (`is_primary`). *(Note: `FK_app_maintainers_app_id` currently points to `[app_list]`—align to `[app_list]` if migrating legacy constraints).*
+* **`[data_type]`**: Categorises data assets (`type_name`, `type_colour` defaulting to `#1d70b8`).
+* **`[data_table]` & `[data_table_owners]`**: Registers underlying SQL/Databricks tables (`platform`, `source_scope`: `DAU`/`Internal`/`External`, `data_pk`) and assigns data owners (`user_id`, `is_primary`).
+* **`[app_data_links]`**: Many-to-many bridge recording which apps consume which `data_table` assets and under what `access_mode` (`READ`, `WRITE`, `READ_WRITE`).

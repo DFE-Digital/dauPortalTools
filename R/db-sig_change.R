@@ -13,9 +13,9 @@
 
 #' Fetch all significant change records with region metadata
 #'
-#' Retrieves all significant change cases from `[01_sigchange].[tracker]`,
+#' Retrieves all significant change cases from `[tracker]`,
 #' enriched with Government Office Region (GOR) metadata from the latest
-#' `[00_Core].[Edubase]` snapshot and human-readable type descriptions from
+#' `[Edubase]` snapshot and human-readable type descriptions from
 #' `[sigchangetype]` and `[giaschangetype]`.
 #'
 #' @details
@@ -205,7 +205,7 @@ db_sigchange_get_all <- function(conn_name = "dit") {
 #' Fetch significant change type reference lookup
 #'
 #' Retrieves all configured significant change categories from
-#' `[01_sigchange].[sigchangetype]`, ordered alphabetically by type name.
+#' `[sigchangetype]`, ordered alphabetically by type name.
 #'
 #' @details
 #' Queries `[sigchangetype]` within `utils_resolve_schema("db_schema_01sc")`.
@@ -277,7 +277,7 @@ db_sigchange_get_types <- function(conn_name = "dit") {
 #' Fetch GIAS change type reference lookup
 #'
 #' Retrieves all configured GIAS change categories and their mapped Edubase
-#' target column names from `[01_sigchange].[giaschangetype]`.
+#' target column names from `[giaschangetype]`.
 #'
 #' @details
 #' Queries `[giaschangetype]` within `utils_resolve_schema("db_schema_01sc")`.
@@ -352,7 +352,7 @@ db_sigchange_get_gias_types <- function(conn_name = "dit") {
 #' Fetch GIAS change records linked to significant changes
 #'
 #' Retrieves field-level GIAS before/after change records from
-#' `[01_sigchange].[gias_changes]`, joined to `[giaschangetype]` for human-readable
+#' `[gias_changes]`, joined to `[giaschangetype]` for human-readable
 #' type labels and target Edubase column mappings. Optionally filters to a single
 #' `sig_change_id` or active records only.
 #'

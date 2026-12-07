@@ -1,58 +1,66 @@
-test_that("quality_add_log accepts NULL / NA inputs without error", {
-  executed <- FALSE
+test_that("db_quality_insert_log accepts NULL / NA inputs without error", {
+  captured_sql <- NULL
 
-  expect_silent(
-    quality_add_log(
-      quality_check_id = 42,
+  testthat::local_mocked_bindings(
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_execute = function(conn, query) {
+      captured_sql <<- as.character(query)
+      1L
+    }
+  )
+
+  rows <- expect_silent(
+    db_quality_insert_log(
+      quality_check_id = 10L,
       live_issues = NULL,
       new_issues = NA,
-      closed_issues = numeric(0),
-      db_execute = function(conn, query) {
-        executed <<- TRUE
-        invisible(1L)
-      }
+      closed_issues = NULL
     )
   )
 
-  expect_true(executed)
-  expect_match(.last_log_event, "Finished quality_add_log")
+  expect_equal(rows, 1L)
+  expect_match(captured_sql, "INSERT INTO")
 })
 
-test_that("quality_get_data returns all unresolved issues when no record filter", {
+test_that("db_quality_get_data returns all unresolved issues when no record filter", {
+  captured_sql <- NULL
   fake_df <- data.frame(
-    `Quality Concern` = c("Missing data", "Invalid value"),
-    Description = c("Desc 1", "Desc 2"),
-    `Date Identified` = as.Date(c("2024-01-01", "2024-01-02")),
-    `Last Reviewed` = as.Date(c("2024-01-10", "2024-01-11")),
+    quality_concern = "Missing URN",
+    description = "Fix URN",
+    date_identified = Sys.time(),
+    last_reviewed = Sys.time(),
     stringsAsFactors = FALSE
   )
 
-  out <- quality_get_data(
-    db_get_query = function(conn, query) fake_df
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_get_query = function(conn, query) {
+      captured_sql <<- as.character(query)
+      fake_df
+    }
   )
 
-  expect_s3_class(out, "data.frame")
-  expect_equal(nrow(out), 2)
-  expect_equal(out[[1]][1], "Missing data")
-  expect_match(.last_log_event, "Finished quality_get_data")
+  out <- db_quality_get_data()
+  expect_equal(nrow(out), 1L)
+  expect_no_match(captured_sql, "record_id")
 })
 
+test_that("db_quality_get_data applies record filter when provided", {
+  captured_sql <- NULL
 
-test_that("quality_get_data applies record filter when provided", {
-  fake_df <- data.frame(
-    `Quality Concern` = "Missing data",
-    Description = "Desc 1",
-    `Date Identified` = as.Date("2024-01-01"),
-    `Last Reviewed` = as.Date("2024-01-10"),
-    stringsAsFactors = FALSE
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_get_query = function(conn, query) {
+      captured_sql <<- as.character(query)
+      data.frame()
+    }
   )
 
-  out <- quality_get_data(
-    record = 12345,
-    db_get_query = function(conn, query) fake_df
-  )
-
-  expect_equal(nrow(out), 1)
-  expect_equal(out[[1]][1], "Missing data")
-  expect_match(.last_log_event, "Finished quality_get_data")
+  db_quality_get_data(record = 123L)
+  expect_match(captured_sql, "record_id\\]\\s*=\\s*123")
 })

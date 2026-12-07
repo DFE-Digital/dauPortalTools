@@ -1,110 +1,83 @@
-test_that("db_add_portal_message inserts app-scoped message", {
-  executed <- FALSE
+test_that("db_messages_insert inserts app-scoped message", {
+  captured_sql <- NULL
 
-  # Stub SQL construction
-  mockery::stub(
-    db_add_portal_message,
-    "glue_sql",
-    function(...) DBI::SQL("-- stub sql")
-  )
-
-  # Stub DB execution
-  mockery::stub(
-    db_add_portal_message,
-    "dbExecute",
-    function(...) {
-      executed <<- TRUE
-      invisible(1)
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_execute = function(conn, query) {
+      captured_sql <<- as.character(query)
+      1L
     }
   )
 
-  res <- db_add_portal_message(
+  ok <- db_messages_insert(
     message_text = "<strong>Hello</strong>",
-    priority = 2,
-    ad_username = "alice"
+    user_id = 42L,
+    priority = 2L
   )
 
-  expect_true(res)
-  expect_true(executed)
-  expect_match(.last_log_event, "Finished db_add_portal_message")
+  expect_true(ok)
+  expect_match(captured_sql, "INSERT INTO")
+  expect_match(captured_sql, "7")
 })
 
+test_that("db_messages_insert inserts global message when forced", {
+  captured_sql <- NULL
 
-test_that("db_add_portal_message inserts global message when forced", {
-  executed <- FALSE
-
-  mockery::stub(
-    db_add_portal_message,
-    "glue_sql",
-    function(...) DBI::SQL("-- stub sql")
-  )
-
-  mockery::stub(
-    db_add_portal_message,
-    "dbExecute",
-    function(...) {
-      executed <<- TRUE
-      invisible(1)
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_execute = function(conn, query) {
+      captured_sql <<- as.character(query)
+      1L
     }
   )
 
-  res <- db_add_portal_message(
+  ok <- db_messages_insert(
     message_text = "Global message",
-    priority = 1,
-    ad_username = "ben",
+    user_id = 42L,
+    priority = 1L,
     force_catch_all = TRUE
   )
 
-  expect_true(res)
-  expect_true(executed)
-  expect_match(.last_log_event, "Finished db_add_portal_message")
+  expect_true(ok)
+  expect_match(captured_sql, "Global message")
+  expect_match(captured_sql, "VALUES \\(\\s*'Global message',\\s*1,")
 })
 
-test_that("db_get_portal_messages returns a data frame", {
+test_that("db_messages_get_active returns a data frame", {
   fake_df <- data.frame(
+    message_id = 1L,
     message_date = Sys.time(),
-    message_text = "<strong>Hello</strong>",
-    app_id = 7,
-    priority = 2,
+    message_text = "Test",
+    app_id = 7L,
+    priority = 1L,
     ad_username = "alice",
     stringsAsFactors = FALSE
   )
 
-  mockery::stub(
-    db_get_portal_messages,
-    "glue_sql",
-    function(...) DBI::SQL("-- stub sql")
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_get_query = function(conn, query) fake_df
   )
 
-  mockery::stub(
-    db_get_portal_messages,
-    "dbGetQuery",
-    function(...) fake_df
-  )
-
-  out <- db_get_portal_messages()
-
+  out <- db_messages_get_active()
   expect_s3_class(out, "data.frame")
-  expect_equal(nrow(out), 1)
-  expect_match(.last_log_event, "Finished db_get_portal_messages")
+  expect_equal(nrow(out), 1L)
 })
 
-
-test_that("db_get_portal_messages errors cleanly on SQL failure", {
-  mockery::stub(
-    db_get_portal_messages,
-    "glue_sql",
-    function(...) DBI::SQL("-- stub sql")
+test_that("db_messages_get_active returns NULL cleanly on SQL failure", {
+  testthat::local_mocked_bindings(
+    utils_get_app_id = function() 7L,
+    utils_resolve_schema = function(...) DBI::SQL("dbo"),
+    sql_manager = function(...) DBI::ANSI(),
+    utils_db_get_query = function(conn, query) stop("SQL error", call. = FALSE)
   )
 
-  mockery::stub(
-    db_get_portal_messages,
-    "dbGetQuery",
-    function(...) stop("SQL error")
-  )
-
-  expect_error(
-    db_get_portal_messages(),
-    "SQL error"
-  )
+  out <- db_messages_get_active()
+  expect_null(out)
 })

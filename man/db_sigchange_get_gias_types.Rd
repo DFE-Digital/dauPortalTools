@@ -25,7 +25,7 @@ query error occurs:
 }
 \description{
 Retrieves all configured GIAS change categories and their mapped Edubase
-target column names from \verb{[01_sigchange].[giaschangetype]}.
+target column names from \verb{[giaschangetype]}.
 }
 \details{
 Queries \verb{[giaschangetype]} within \code{utils_resolve_schema("db_schema_01sc")}.

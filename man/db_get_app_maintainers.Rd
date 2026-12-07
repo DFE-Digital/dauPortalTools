@@ -6,6 +6,12 @@
 \usage{
 db_get_app_maintainers(app_id)
 }
+\arguments{
+\item{app_id}{Integer scalar. Target application ID.}
+}
+\value{
+A \code{data.frame} of maintainers joined with \verb{[users]}.
+}
 \description{
 Retrieve Maintainers for an App
 }

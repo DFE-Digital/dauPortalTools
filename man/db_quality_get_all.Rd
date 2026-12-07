@@ -11,49 +11,24 @@ db_quality_get_all(conn_name = "dit")
 \code{\link[=sql_manager]{sql_manager()}}. Defaults to \code{"dit"}.}
 }
 \value{
-A \code{data.frame} with 9 columns, or \code{NULL} if a database connection or
-query error occurs:
-\describe{
-\item{\code{record_id}}{Integer. Internal record primary key.}
-\item{\code{app_id}}{Integer. Originating application context ID.}
-\item{\code{urn}}{Integer/Character. School Unique Reference Number.}
-\item{\code{region}}{Character. Target geographic region.}
-\item{\code{with_rcs}}{Logical/Integer. Indicator for RCS status assignment.}
-\item{\code{quality_concern}}{Character. Name of the quality check rule.}
-\item{\code{description}}{Character. Description of the quality issue.}
-\item{\code{date_identified}}{POSIXct. Timestamp when the issue was created.}
-\item{\code{last_reviewed}}{POSIXct. Timestamp when the issue was last checked.}
-}
+A \code{data.frame} of active quality issues, or \code{NULL} on error.
 }
 \description{
 Retrieves all active, unresolved quality issue records (\code{quality_status = 0})
 across all applications from \verb{[quality_list]}, joined to \verb{[quality_check]}
 for issue definitions.
 }
-\details{
-Queries \verb{[quality_list]} and \verb{[quality_check]} within the schema resolved by
-\code{utils_resolve_schema("db_schema_01a")}.
-}
-\section{Side Effects}{
-
-\itemize{
-\item Opens and closes a database connection via \code{\link[=sql_manager]{sql_manager()}}
-\item Writes debug start/completion entries and error logs via \code{\link[=log_event]{log_event()}}
-}
-}
-
-\examples{
-\dontrun{
-all_issues <- db_quality_get_all()
-}
-}
 \seealso{
-\code{\link[=db_quality_get_data]{db_quality_get_data()}}, \code{\link[=db_quality_get_dashboard_records]{db_quality_get_dashboard_records()}},
-\code{\link[=db_quality_insert_log]{db_quality_insert_log()}}, \code{\link[=sql_manager]{sql_manager()}}, \code{\link[=utils_resolve_schema]{utils_resolve_schema()}}
-
 Other quality database functions:
+\code{\link[=db_quality_close_resolved]{db_quality_close_resolved()}},
+\code{\link[=db_quality_get_checks_with_logs]{db_quality_get_checks_with_logs()}},
 \code{\link[=db_quality_get_dashboard_records]{db_quality_get_dashboard_records()}},
 \code{\link[=db_quality_get_data]{db_quality_get_data()}},
-\code{\link[=db_quality_insert_log]{db_quality_insert_log()}}
+\code{\link[=db_quality_get_live_issues]{db_quality_get_live_issues()}},
+\code{\link[=db_quality_insert_log]{db_quality_insert_log()}},
+\code{\link[=db_quality_insert_new]{db_quality_insert_new()}},
+\code{\link[=db_quality_pull_existing]{db_quality_pull_existing()}},
+\code{\link[=db_quality_run_check]{db_quality_run_check()}},
+\code{\link[=db_quality_update_existing]{db_quality_update_existing()}}
 }
 \concept{quality database functions}

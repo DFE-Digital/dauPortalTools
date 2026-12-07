@@ -13,6 +13,23 @@ db_save_portal_message(
   user_id = 1
 )
 }
+\arguments{
+\item{message_id}{Optional integer scalar. Existing \code{message_id} to update,
+or \code{NULL} to insert a new message.}
+
+\item{app_id}{Integer scalar. Target application ID (\code{1} for global).}
+
+\item{message_text}{Character scalar. Message body (HTML permitted).}
+
+\item{priority}{Integer scalar. Display priority. Defaults to \code{2}.}
+
+\item{is_active}{Integer or logical scalar. Visibility flag (\code{1}/\code{0}). Defaults to \code{1}.}
+
+\item{user_id}{Integer scalar. Canonical \code{user_id} of the author. Defaults to \code{1}.}
+}
+\value{
+Integer scalar count of rows affected.
+}
 \description{
 Upsert Portal Message
 }

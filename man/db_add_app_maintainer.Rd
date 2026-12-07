@@ -6,6 +6,18 @@
 \usage{
 db_add_app_maintainer(app_id, user_id, is_primary = 1, created_by = 1)
 }
+\arguments{
+\item{app_id}{Integer scalar. Target application ID.}
+
+\item{user_id}{Integer scalar. Canonical \code{user_id} of the maintainer.}
+
+\item{is_primary}{Integer scalar. \code{1} for primary maintainer, \code{0} otherwise.}
+
+\item{created_by}{Integer scalar. Canonical \code{user_id} of the creator.}
+}
+\value{
+Integer scalar count of rows affected.
+}
 \description{
 Add App Maintainer
 }

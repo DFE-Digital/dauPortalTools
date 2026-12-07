@@ -160,7 +160,7 @@ wn_scrape_all_pages <- function(notice_urls) {
 
   # Map over links with polite delay pacing
   scraped_df <- purrr::map_df(notice_urls, function(url) {
-    Sys.sleep(runif(1, 0.5, 1.2))
+    Sys.sleep(stats::runif(1, 0.5, 1.2))
     parse_single_notice(url)
   })
 
@@ -179,7 +179,7 @@ wn_scrape_all_pages <- function(notice_urls) {
   return(scraped_df)
 }
 
-#' Sync Scraped Dataframe into [01_SSSR].[wn_online_notices]
+#' Sync Scraped Dataframe into `[wn_online_notices]`
 #'
 #' Matches existing rows by `notice_url` and updates `last_scraped_at`
 #' without overwriting cleaned URNs or school names. Inserts new URLs.
@@ -196,7 +196,7 @@ wn_web_publish_sql <- function(post_scrape, con) {
   existing_posts <- DBI::dbGetQuery(
     con,
     "SELECT wn_online_notice_id, wn_id, urn, school_name, notice_url, published_date
-     FROM [Data_Insight_Team].[01_SSSR].[wn_online_notices]"
+     FROM [Data_Insight_Team].[wn_online_notices]"
   )
 
   existing_links <- stringr::str_trim(existing_posts$notice_url)
@@ -226,7 +226,7 @@ wn_web_publish_sql <- function(post_scrape, con) {
 
       DBI::dbExecute(
         con,
-        "UPDATE [Data_Insight_Team].[01_SSSR].[wn_online_notices]
+        "UPDATE [Data_Insight_Team].[wn_online_notices]
          SET last_scraped_at = ?,
              published_date  = COALESCE(published_date, ?)
          WHERE wn_online_notice_id = ?",
@@ -242,7 +242,7 @@ wn_web_publish_sql <- function(post_scrape, con) {
 
       DBI::dbExecute(
         con,
-        "INSERT INTO [Data_Insight_Team].[01_SSSR].[wn_online_notices]
+        "INSERT INTO [Data_Insight_Team].[wn_online_notices]
          (wn_id, urn, school_name, local_authority, region, notice_reason,
           published_date, first_scraped_at, last_scraped_at, region_url, notice_url)
          VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -272,7 +272,7 @@ wn_web_publish_sql <- function(post_scrape, con) {
 }
 
 
-#' Reconcile Unlinked [01_SSSR].[wn_online_notices] Against [01_SSSR].[wn_records]
+#' Reconcile Unlinked `[wn_online_notices]` Against `[wn_records]`
 #'
 #' Links unallocated online notices by URN (preferring active Created/Issued/Published
 #' records), logs Published Date (wn_date_id = 4), and flips Created/Issued to Published (5).
@@ -285,19 +285,19 @@ wn_web_notice_link <- function(con) {
   unlinked <- DBI::dbGetQuery(
     con,
     "SELECT wn_online_notice_id, urn, published_date, first_scraped_at
-     FROM [Data_Insight_Team].[01_SSSR].[wn_online_notices]
+     FROM [Data_Insight_Team].[wn_online_notices]
      WHERE wn_id IS NULL AND urn IS NOT NULL"
   )
 
   if (nrow(unlinked) == 0) {
-    cat("No unmatched URNs discovered in [01_SSSR].[wn_online_notices].\n")
+    cat("No unmatched URNs discovered in [wn_online_notices].\n")
     return(invisible(NULL))
   }
 
   master_records <- DBI::dbGetQuery(
     con,
     "SELECT wn_id, urn, wn_status_id, first_published_date
-     FROM [Data_Insight_Team].[01_SSSR].[wn_records]"
+     FROM [Data_Insight_Team].[wn_records]"
   )
 
   linked_count <- 0L
@@ -327,7 +327,7 @@ wn_web_notice_link <- function(con) {
       # 1. Link online notice to wn_records
       DBI::dbExecute(
         con,
-        "UPDATE [Data_Insight_Team].[01_SSSR].[wn_online_notices]
+        "UPDATE [Data_Insight_Team].[wn_online_notices]
          SET wn_id = ?
          WHERE wn_online_notice_id = ?",
         params = list(target_wn_id, online_id)
@@ -336,11 +336,11 @@ wn_web_notice_link <- function(con) {
       # 2. Insert Published Date (wn_date_id = 4) if missing
       DBI::dbExecute(
         con,
-        "INSERT INTO [Data_Insight_Team].[01_SSSR].[wn_date_tracking]
+        "INSERT INTO [Data_Insight_Team].[wn_date_tracking]
          (wn_id, wn_date_id, wn_date, wn_date_notes, created_by, created_on)
          SELECT ?, 4, CAST(? AS date), N'Auto-linked by GOV.UK scraper', 2, GETDATE()
          WHERE NOT EXISTS (
-           SELECT 1 FROM [Data_Insight_Team].[01_SSSR].[wn_date_tracking]
+           SELECT 1 FROM [Data_Insight_Team].[wn_date_tracking]
            WHERE wn_id = ? AND wn_date_id = 4
          )",
         params = list(target_wn_id, pub_date, target_wn_id)
@@ -350,7 +350,7 @@ wn_web_notice_link <- function(con) {
       if (target_status %in% c(1L, 4L)) {
         DBI::dbExecute(
           con,
-          "UPDATE [Data_Insight_Team].[01_SSSR].[wn_records]
+          "UPDATE [Data_Insight_Team].[wn_records]
            SET wn_status_id = 5, updated_on = GETDATE()
            WHERE wn_id = ?",
           params = list(target_wn_id)

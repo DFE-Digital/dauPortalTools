@@ -24,7 +24,7 @@ query error occurs:
 }
 \description{
 Retrieves all configured significant change categories from
-\verb{[01_sigchange].[sigchangetype]}, ordered alphabetically by type name.
+\verb{[sigchangetype]}, ordered alphabetically by type name.
 }
 \details{
 Queries \verb{[sigchangetype]} within \code{utils_resolve_schema("db_schema_01sc")}.
