@@ -2,11 +2,7 @@
 % Please edit documentation in R/utils-wn_webscrape.R
 \name{wn_web_publish_sql}
 \alias{wn_web_publish_sql}
-<<<<<<< HEAD
 \title{Sync Scraped Dataframe into \verb{[wn_online_notices]}}
-=======
-\title{Sync Scraped Dataframe into \verb{[01_SSSR].[wn_online_notices]}}
->>>>>>> 21764975709c2cd476fbfb0b1431373359c180e7
 \usage{
 wn_web_publish_sql(post_scrape, con)
 }

@@ -2,11 +2,7 @@
 % Please edit documentation in R/utils-wn_webscrape.R
 \name{wn_web_notice_link}
 \alias{wn_web_notice_link}
-<<<<<<< HEAD
 \title{Reconcile Unlinked \verb{[wn_online_notices]} Against \verb{[wn_records]}}
-=======
-\title{Reconcile Unlinked \verb{[01_SSSR].[wn_online_notices]} Against \verb{[01_SSSR].[wn_records]}}
->>>>>>> 21764975709c2cd476fbfb0b1431373359c180e7
 \usage{
 wn_web_notice_link(con)
 }
