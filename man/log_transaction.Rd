@@ -4,7 +4,15 @@
 \alias{log_transaction}
 \title{Log a Transaction to the Database}
 \usage{
-log_transaction(action, record_id, record_type, performed_by, status, notes)
+log_transaction(
+  action,
+  record_id = NULL,
+  record_type,
+  performed_by,
+  status,
+  notes = "",
+  conn_name = "dit"
+)
 }
 \arguments{
 \item{action}{Character scalar. Description of the action performed.}
@@ -13,37 +21,31 @@ log_transaction(action, record_id, record_type, performed_by, status, notes)
 
 \item{record_type}{Character scalar. Type of record affected.}
 
-\item{performed_by}{Character scalar. User performing the action.}
+\item{performed_by}{Character or integer scalar. User performing the action.}
 
-\item{status}{Character scalar. Outcome of the action (e.g. \code{"Success"} or \code{"Failure"}).}
+\item{status}{Character scalar. Outcome of the action (e.g., \code{"Success"} or \code{"Failure"}).}
 
-\item{notes}{Character scalar. Additional context or details.}
+\item{notes}{Character scalar. Additional context or details. Defaults to \code{""}.}
+
+\item{conn_name}{Character scalar. Database configuration alias passed to
+\code{\link[=sql_manager]{sql_manager()}}. Defaults to \code{"dit"}.}
 }
 \value{
-Logical scalar. Returns \code{TRUE} on success, \code{FALSE} on failure
-(invisibly).
+Logical scalar (invisibly). \code{TRUE} on success, \code{FALSE} on failure.
 }
 \description{
-Inserts a transaction record into the central transaction table and logs
-a corresponding event message.
+Inserts a transaction record into \verb{[transaction_table]} and logs a
+corresponding event message via \code{\link[=log_event]{log_event()}}.
 }
 \details{
-The function:
-\itemize{
-\item Reads configuration from \code{config.yml}
-\item Inserts a record into the \code{transaction_table}
-\item Logs a structured summary via deprecated \code{\link[=log_summary]{log_summary()}}
-\item Logs a formatted message via \code{\link[=log_event]{log_event()}}
-}
-
-If the database operation fails, an error is logged and the function
-returns \code{FALSE}.
+Inserts into \verb{[transaction_table]} within \code{utils_resolve_schema("db_schema_01a")}
+using \code{SYSUTCDATETIME()} for \code{performed_on} and \code{created_on}.
 }
 \section{Side Effects}{
 
 \itemize{
-\item Writes to the database
-\item Reads configuration from disk
+\item Inserts a row into \verb{[transaction_table]}
+\item Opens and closes a database connection via \code{\link[=sql_manager]{sql_manager()}}
 \item Writes log entries via \code{\link[=log_event]{log_event()}}
 }
 }
@@ -52,9 +54,9 @@ returns \code{FALSE}.
 \dontrun{
 log_transaction(
   action = "Update Delivery Officer",
-  record_id = 123,
-  record_type = "twn_all_notices",
-  performed_by = "admin",
+  record_id = 123L,
+  record_type = "wn_records",
+  performed_by = "bsmith7",
   status = "Success",
   notes = "Updated delivery officer"
 )
@@ -62,5 +64,5 @@ log_transaction(
 
 }
 \seealso{
-\code{\link[=log_event]{log_event()}}
+\code{\link[=log_event]{log_event()}}, \code{\link[=db_audit_insert]{db_audit_insert()}}
 }

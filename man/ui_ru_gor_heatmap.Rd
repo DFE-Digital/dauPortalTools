@@ -7,16 +7,21 @@
 ui_ru_gor_heatmap(data, geojson_source = NULL, height = 480)
 }
 \arguments{
-\item{data}{Data frame with columns: gor_name, n_hubs, n_supported_entities,
-n_lead_entities, n_events, n_event_entities.}
+\item{data}{\code{data.frame} with columns \code{gor_name}, \code{n_hubs},
+\code{n_supported_entities}, \code{n_lead_entities}, \code{n_events}, \code{n_event_entities}
+(as returned by \code{\link[=db_ru_support_get_regional_summary]{db_ru_support_get_regional_summary()}}).}
 
-\item{geojson_source}{Pre-parsed GeoJSON list or file path.}
+\item{geojson_source}{Pre-parsed GeoJSON list or file path. Defaults to
+\code{"data/england_regions.geojson"}.}
 
-\item{height}{Canvas height in pixels. Default is 480.}
+\item{height}{Canvas height in pixels. Defaults to \code{480}.}
 }
 \value{
-An interactive plotly htmlwidget object.
+An interactive \code{plotly} htmlwidget.
 }
 \description{
 Render Fast England GOR Choropleth Heatmap
+}
+\seealso{
+\code{\link[=db_ru_support_get_regional_summary]{db_ru_support_get_regional_summary()}}
 }

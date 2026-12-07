@@ -352,17 +352,17 @@ db_analytics_insert <- function(
 #'
 #' Inserts a `"Download"` event into `[app_analytics]`, resolving the raw
 #' username or email token into a canonical integer `user_id` via
-#' [db_user_create()].
+#' [utils_resolve_user()].
 #'
 #' @details
 #' Resolves `app_id` via [utils_get_app_id()], `env_id` via
-#' [utils_resolve_env_id()], and `user_id` via [db_user_create()], then inserts
+#' [utils_resolve_env_id()], and `user_id` via [utils_resolve_user()], then inserts
 #' into `[app_analytics]` within `utils_resolve_schema("db_schema_01sr")`
 #' with `event_timestamp = SYSUTCDATETIME()`.
 #'
 #' @section Side Effects:
 #' \itemize{
-#'   \item Provisions/resolves user record via [db_user_create()]
+#'   \item Provisions/resolves user record via [utils_resolve_user()]
 #'   \item Inserts a row into `[app_analytics]`
 #'   \item Opens and closes a database connection via [sql_manager()]
 #'   \item Writes debug start/completion entries and error logs via [log_event()]
@@ -380,7 +380,7 @@ db_analytics_insert <- function(
 #'
 #' @family analytics database functions
 #' @seealso [db_analytics_record_login()], [db_analytics_insert()],
-#'   [db_user_create()], [utils_get_app_id()], [utils_resolve_env_id()]
+#'   [utils_resolve_user()], [utils_get_app_id()], [utils_resolve_env_id()]
 #'
 #' @export
 #' @examples
@@ -422,7 +422,7 @@ db_analytics_record_download <- function(
     {
       app_id <- as.integer(utils_get_app_id())
       env_id <- as.integer(utils_resolve_env_id())
-      target_user_id <- as.integer(db_user_create(user))
+      target_user_id <- as.integer(utils_resolve_user(user))
 
       log_event(
         glue::glue(
@@ -473,16 +473,16 @@ db_analytics_record_download <- function(
 #'
 #' Inserts a `"Load"` / `"Initial Load"` telemetry record into `[app_analytics]`
 #' and returns the user's canonical primary key `user_id` resolved via
-#' [db_user_create()].
+#' [utils_resolve_user()].
 #'
 #' @details
 #' Resolves `app_id` via [utils_get_app_id()], `env_id` via
-#' [utils_resolve_env_id()], and `user_id` via [db_user_create()], then inserts
+#' [utils_resolve_env_id()], and `user_id` via [utils_resolve_user()], then inserts
 #' into `[app_analytics]` within `utils_resolve_schema("db_schema_01sr")`.
 #'
 #' @section Side Effects:
 #' \itemize{
-#'   \item Provisions/resolves user record via [db_user_create()]
+#'   \item Provisions/resolves user record via [utils_resolve_user()]
 #'   \item Inserts a row into `[app_analytics]`
 #'   \item Opens and closes a database connection via [sql_manager()]
 #'   \item Writes debug start/completion entries and error logs via [log_event()]
@@ -498,7 +498,7 @@ db_analytics_record_download <- function(
 #'
 #' @family analytics database functions
 #' @seealso [db_analytics_record_download()], [db_analytics_insert()],
-#'   [db_user_create()]
+#'   [utils_resolve_user()]
 #'
 #' @export
 #' @examples
@@ -516,7 +516,7 @@ db_analytics_record_login <- function(user = "Guest", conn_name = "dit") {
     {
       app_id <- as.integer(utils_get_app_id())
       env_id <- as.integer(utils_resolve_env_id())
-      target_user_id <- as.integer(db_user_create(user))
+      target_user_id <- as.integer(utils_resolve_user(user))
 
       log_event(
         glue::glue(

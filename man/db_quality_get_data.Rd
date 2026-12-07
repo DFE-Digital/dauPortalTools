@@ -2,67 +2,46 @@
 % Please edit documentation in R/db-quality_helpers.R
 \name{db_quality_get_data}
 \alias{db_quality_get_data}
-\title{Fetch active quality issue records for an application}
+\title{Fetch quality issue records for an application}
 \usage{
 db_quality_get_data(
   record = NULL,
   app_id = utils_get_app_id(),
+  open_only = TRUE,
   conn_name = "dit"
 )
 }
 \arguments{
-\item{record}{Optional integer scalar. Record ID used to filter results.
-If \code{NULL} (default), all unresolved issues for \code{app_id} are returned.}
+\item{record}{Optional integer scalar. Record ID filter.}
 
-\item{app_id}{Integer scalar. Target application ID scope. Defaults to
+\item{app_id}{Integer scalar. Application ID scope. Defaults to
 \code{\link[=utils_get_app_id]{utils_get_app_id()}}.}
 
-\item{conn_name}{Character scalar. Database configuration alias passed to
-\code{\link[=sql_manager]{sql_manager()}}. Defaults to \code{"dit"}.}
+\item{open_only}{Logical scalar. If \code{TRUE} (default), returns only unresolved
+records (\code{quality_status = 0}). If \code{FALSE}, returns closed records
+(\code{quality_status = 1}).}
+
+\item{conn_name}{Character scalar. Database alias passed to \code{\link[=sql_manager]{sql_manager()}}.
+Defaults to \code{"dit"}.}
 }
 \value{
-A \code{data.frame} with 4 columns, or \code{NULL} on invalid input or
-database error:
-\describe{
-\item{\code{quality_concern}}{Character. Name of the quality issue.}
-\item{\code{description}}{Character. Description of the issue.}
-\item{\code{date_identified}}{POSIXct. Timestamp when the issue was created.}
-\item{\code{last_reviewed}}{POSIXct. Timestamp when the issue was last checked.}
-}
+A \code{data.frame} of quality issue records, or \code{NULL} on error.
 }
 \description{
-Returns unresolved quality issues (\code{quality_status = 0}) for the target
-application, with an optional filter for a specific \code{record_id}.
-}
-\details{
-Queries \verb{[quality_list]} joined to \verb{[quality_check]} within
-\code{utils_resolve_schema("db_schema_01a")}. Defaults \code{app_id} to
-\code{\link[=utils_get_app_id]{utils_get_app_id()}}.
-}
-\section{Side Effects}{
-
-\itemize{
-\item Opens and closes a database connection via \code{\link[=sql_manager]{sql_manager()}}
-\item Writes debug start/completion entries and error logs via \code{\link[=log_event]{log_event()}}
-}
-}
-
-\examples{
-\dontrun{
-# All unresolved issues for the current app
-issues <- db_quality_get_data()
-
-# Filter for a specific record
-record_issues <- db_quality_get_data(record = 1234L)
-}
+Returns quality issues for the target application, optionally filtered by
+\code{record_id} and/or \code{open_only} (\code{quality_status = 0}).
 }
 \seealso{
-\code{\link[=db_quality_get_all]{db_quality_get_all()}}, \code{\link[=db_quality_get_dashboard_records]{db_quality_get_dashboard_records()}},
-\code{\link[=db_quality_insert_log]{db_quality_insert_log()}}, \code{\link[=utils_get_app_id]{utils_get_app_id()}}
-
 Other quality database functions:
+\code{\link[=db_quality_close_resolved]{db_quality_close_resolved()}},
 \code{\link[=db_quality_get_all]{db_quality_get_all()}},
+\code{\link[=db_quality_get_checks_with_logs]{db_quality_get_checks_with_logs()}},
 \code{\link[=db_quality_get_dashboard_records]{db_quality_get_dashboard_records()}},
-\code{\link[=db_quality_insert_log]{db_quality_insert_log()}}
+\code{\link[=db_quality_get_live_issues]{db_quality_get_live_issues()}},
+\code{\link[=db_quality_insert_log]{db_quality_insert_log()}},
+\code{\link[=db_quality_insert_new]{db_quality_insert_new()}},
+\code{\link[=db_quality_pull_existing]{db_quality_pull_existing()}},
+\code{\link[=db_quality_run_check]{db_quality_run_check()}},
+\code{\link[=db_quality_update_existing]{db_quality_update_existing()}}
 }
 \concept{quality database functions}

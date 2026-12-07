@@ -7,7 +7,7 @@
 log_page_view(user_id, page_name)
 }
 \arguments{
-\item{user_id}{Integer. The executing session profile key.}
+\item{user_id}{Integer scalar. The executing session profile key.}
 
 \item{page_name}{Character scalar. Target display location context.}
 }
@@ -15,5 +15,9 @@ log_page_view(user_id, page_name)
 \code{NULL}, invisibly.
 }
 \description{
-High-level wrapper tracking internal page switches (tabs, menus) into app_analytics.
+High-level wrapper tracking internal page switches (tabs, menus) into
+\verb{[app_analytics]} via \code{\link[=db_analytics_insert]{db_analytics_insert()}}.
+}
+\seealso{
+\code{\link[=log_user_action]{log_user_action()}}, \code{\link[=db_analytics_insert]{db_analytics_insert()}}
 }

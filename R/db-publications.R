@@ -64,7 +64,7 @@ db_pub_get_data_types <- function() {
     error = function(e) {
       log_event(
         paste("Error in db_pub_get_data_types:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -120,7 +120,7 @@ db_pub_get_available_data_tables <- function() {
           "Error in db_pub_get_available_data_tables:",
           conditionMessage(e)
         ),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -171,7 +171,7 @@ db_pub_get_available_users <- function() {
     error = function(e) {
       log_event(
         paste("Error in db_pub_get_available_users:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -238,7 +238,7 @@ db_pub_get_directory_index <- function() {
     error = function(e) {
       log_event(
         paste("Error in db_pub_get_directory_index:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -353,7 +353,7 @@ db_pub_get_card_details <- function(pub_id) {
     error = function(e) {
       log_event(
         paste("Error in db_pub_get_card_details:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -577,7 +577,7 @@ db_pub_create_publication <- function(
       try(DBI::dbRollback(conn), silent = TRUE)
       log_event(
         paste("Error in db_pub_create_publication:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       list(
         success = FALSE,
@@ -646,7 +646,7 @@ db_admin_get_publications <- function() {
     error = function(e) {
       log_event(
         paste("Error in db_admin_get_publications:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -833,7 +833,7 @@ db_admin_get_pub_maintainers <- function(pub_id) {
     error = function(e) {
       log_event(
         paste("Error in db_admin_get_pub_maintainers:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }
@@ -984,7 +984,7 @@ db_admin_get_data_pub_links <- function(data_id) {
     error = function(e) {
       log_event(
         paste("Error in db_admin_get_data_pub_links:", conditionMessage(e)),
-        level = "ERROR"
+        type = 2
       )
       data.frame()
     }

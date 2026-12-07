@@ -16,7 +16,7 @@ This document describes the end‑to‑end data flow, schemas, ERDs, and identit
 
 ```mermaid
 flowchart TD
-    A[User Client Session<br>HTTP Headers / Local Dev] -->|raw_token| B[db_user_create Helper]
+    A[User Client Session<br>HTTP Headers / Local Dev] -->|raw_token| B[utils_resolve_user Helper]
     B -->|Cascade 1: Fast Match| C{users Registry}
     B -->|Cascade 2: Slower Match| D[user_identity_aliases]
     D -->|Translate to canonical email| C
@@ -166,7 +166,7 @@ Technical Workflows
 Identity Resolution & Just-In-Time Onboarding Pipeline
 Purpose: Convert raw username or email string tokens safely into normalized user_id integer primary keys at session startup before rendering active UI.
 
-Run Cadence: Executed dynamically inside Shiny server initialization hooks via dauPortalTools::db_user_create().
+Run Cadence: Executed dynamically inside Shiny server initialization hooks via dauPortalTools::utils_resolve_user().
 
 Process Flow:
 

@@ -6,6 +6,12 @@
 \usage{
 db_delete_app_maintainer(maintainer_id)
 }
+\arguments{
+\item{maintainer_id}{Integer scalar. Primary key \code{id} of the \verb{[app_maintainers]} row.}
+}
+\value{
+Integer scalar count of rows affected.
+}
 \description{
 Remove App Maintainer
 }

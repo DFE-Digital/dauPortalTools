@@ -1,10 +1,23 @@
+# ==============================================================================
+# File: R/utils-log.R
+# Purpose: Application event logging and legacy database transaction logging
+#
+# Functions:
+#   - log_event()       : Write timestamped log entries to file and console
+#   - log_summary()     : Deprecated wrapper pointing to log_event()
+#   - log_transaction() : Insert a record into [transaction_table]
+#
+# Dependencies: DBI, glue, utils, internal (get_config, sql_manager, utils_*)
+# ==============================================================================
+
 #' Log an Event Message
 #'
 #' Writes a timestamped log message to file and optionally to the console.
 #'
 #' @param message Character scalar. Message to log.
-#' @param type Int scalar. Default 0 = Info, 1 = Warning, 2 = Error.
-#' @param debug Logical. If TRUE, message is only logged when debug_toggle is enabled.
+#' @param type Integer scalar. Default `0` = Info, `1` = Warning, `2` = Error.
+#' @param debug Logical. If `TRUE`, message is only logged when `debug_toggle`
+#'   is enabled.
 #'
 #' @details
 #' Logging behaviour is controlled via the configuration returned by
@@ -81,7 +94,7 @@ log_event <- function(message, type = 0, debug = FALSE) {
       message
     )
     cat(console_line, "\n")
-    flush.console()
+    utils::flush.console()
   }
 
   invisible(NULL)
@@ -96,120 +109,119 @@ log_event <- function(message, type = 0, debug = FALSE) {
 #' @return Invisibly returns `NULL`.
 #'
 #' @export
-
 log_summary <- function(...) {
   .Deprecated(
-    "log_event",
-    msg = "log_summary() is deprecated; use log_event() instead"
+    new = "log_event",
+    package = "dauPortalTools",
+    msg = "log_summary() is deprecated; use log_event() instead."
   )
   invisible(NULL)
 }
 
 #' Log a Transaction to the Database
 #'
-#' Inserts a transaction record into the central transaction table and logs
-#' a corresponding event message.
+#' Inserts a transaction record into `[transaction_table]` and logs a
+#' corresponding event message via [log_event()].
 #'
 #' @param action Character scalar. Description of the action performed.
 #' @param record_id Integer or `NULL`. Identifier of the affected record.
 #' @param record_type Character scalar. Type of record affected.
-#' @param performed_by Character scalar. User performing the action.
-#' @param status Character scalar. Outcome of the action (e.g. `"Success"` or `"Failure"`).
-#' @param notes Character scalar. Additional context or details.
+#' @param performed_by Character or integer scalar. User performing the action.
+#' @param status Character scalar. Outcome of the action (e.g., `"Success"` or `"Failure"`).
+#' @param notes Character scalar. Additional context or details. Defaults to `""`.
+#' @param conn_name Character scalar. Database configuration alias passed to
+#'   [sql_manager()]. Defaults to `"dit"`.
 #'
 #' @details
-#' The function:
-#' \itemize{
-#'   \item Reads configuration from `config.yml`
-#'   \item Inserts a record into the `transaction_table`
-#'   \item Logs a structured summary via deprecated [log_summary()]
-#'   \item Logs a formatted message via [log_event()]
-#' }
-#'
-#' If the database operation fails, an error is logged and the function
-#' returns `FALSE`.
+#' Inserts into `[transaction_table]` within `utils_resolve_schema("db_schema_01a")`
+#' using `SYSUTCDATETIME()` for `performed_on` and `created_on`.
 #'
 #' @section Side Effects:
 #' \itemize{
-#'   \item Writes to the database
-#'   \item Reads configuration from disk
+#'   \item Inserts a row into `[transaction_table]`
+#'   \item Opens and closes a database connection via [sql_manager()]
 #'   \item Writes log entries via [log_event()]
 #' }
 #'
-#' @return Logical scalar. Returns `TRUE` on success, `FALSE` on failure
-#'   (invisibly).
+#' @return Logical scalar (invisibly). `TRUE` on success, `FALSE` on failure.
 #'
 #' @examples
 #' \dontrun{
 #' log_transaction(
 #'   action = "Update Delivery Officer",
-#'   record_id = 123,
-#'   record_type = "twn_all_notices",
-#'   performed_by = "admin",
+#'   record_id = 123L,
+#'   record_type = "wn_records",
+#'   performed_by = "bsmith7",
 #'   status = "Success",
 #'   notes = "Updated delivery officer"
 #' )
 #' }
 #'
-#' @seealso [log_event()]
+#' @seealso [log_event()], [db_audit_insert()]
 #'
 #' @export
-
 log_transaction <- function(
   action,
-  record_id,
+  record_id = NULL,
   record_type,
   performed_by,
   status,
-  notes
+  notes = "",
+  conn_name = "dit"
 ) {
-  # Load confuration from YAML file
-  library(yaml)
-  conf <- yaml::read_yaml("config.yml")
-  app_id <- conf$app_details$app_id
-
-  conn <- sql_manager("dit")
+  fn_name <- as.character(match.call()[[1]])
+  log_event(paste("Starting", fn_name), debug = TRUE)
+  on.exit(log_event(paste("Finished", fn_name)), add = TRUE)
 
   tryCatch(
     {
+      app_id <- as.integer(utils_get_app_id())
+      schema <- utils_resolve_schema("db_schema_01a")
+
+      conn <- sql_manager(conn_name)
+      on.exit(try(DBI::dbDisconnect(conn), silent = TRUE), add = TRUE)
+
+      rec_sql <- if (
+        is.null(record_id) || length(record_id) == 0L || is.na(record_id)
+      ) {
+        DBI::SQL("NULL")
+      } else {
+        record_id
+      }
+
       query <- glue::glue_sql(
         "
-      INSERT INTO {`conf$database`}.{`conf$schemas$db_schema_01a`}.[transaction_table] (
-        app_id, action, record_id, record_type, performed_by, performed_on, status, notes, created_on
-      ) VALUES (
-        {app_id},
-        {action},
-        {if (is.null(record_id)) DBI::SQL('NULL') else record_id},
-        {record_type},
-        {performed_by},
-        {timestamp},
-        {status},
-        {notes},
-        SYSUTCDATETIME()
-      );
-    ",
+        INSERT INTO {`schema`}.[transaction_table] (
+          [app_id],
+          [action],
+          [record_id],
+          [record_type],
+          [performed_by],
+          [performed_on],
+          [status],
+          [notes],
+          [created_on]
+        ) VALUES (
+          {app_id},
+          {action},
+          {rec_sql},
+          {record_type},
+          {as.character(performed_by)},
+          SYSUTCDATETIME(),
+          {status},
+          {notes},
+          SYSUTCDATETIME()
+        );
+        ",
         .con = conn
       )
 
-      DBI::dbExecute(conn, query)
+      utils_db_execute(conn, query)
 
-      # Log structured summary
-      summary <- list(
-        app_id = app_id,
-        action = action,
-        record_id = record_id,
-        record_type = record_type,
-        performed_by = performed_by,
-        status = status,
-        notes = notes,
-        timestamp = timestamp
-      )
-      log_summary(summary)
-
-      # Log event
       log_event(
-        glue::glue("[{status}] {action} on {record_type} (ID: {record_id})"),
-        conf = NULL
+        glue::glue(
+          "[{status}] {action} on {record_type} (ID: {record_id %||% 'N/A'})"
+        )
       )
 
       invisible(TRUE)
@@ -217,7 +229,7 @@ log_transaction <- function(
     error = function(e) {
       log_event(
         glue::glue("Transaction logging failed: {e$message}"),
-        conf = NULL
+        type = 2
       )
       invisible(FALSE)
     }

@@ -160,7 +160,7 @@ wn_scrape_all_pages <- function(notice_urls) {
 
   # Map over links with polite delay pacing
   scraped_df <- purrr::map_df(notice_urls, function(url) {
-    Sys.sleep(runif(1, 0.5, 1.2))
+    Sys.sleep(stats::runif(1, 0.5, 1.2))
     parse_single_notice(url)
   })
 
@@ -179,7 +179,7 @@ wn_scrape_all_pages <- function(notice_urls) {
   return(scraped_df)
 }
 
-#' Sync Scraped Dataframe into [01_SSSR].[wn_online_notices]
+#' Sync Scraped Dataframe into `[01_SSSR].[wn_online_notices]`
 #'
 #' Matches existing rows by `notice_url` and updates `last_scraped_at`
 #' without overwriting cleaned URNs or school names. Inserts new URLs.
@@ -272,7 +272,7 @@ wn_web_publish_sql <- function(post_scrape, con) {
 }
 
 
-#' Reconcile Unlinked [01_SSSR].[wn_online_notices] Against [01_SSSR].[wn_records]
+#' Reconcile Unlinked `[01_SSSR].[wn_online_notices]` Against `[01_SSSR].[wn_records]`
 #'
 #' Links unallocated online notices by URN (preferring active Created/Issued/Published
 #' records), logs Published Date (wn_date_id = 4), and flips Created/Issued to Published (5).

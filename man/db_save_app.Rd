@@ -11,11 +11,35 @@ db_save_app(
   app_active,
   version,
   team,
-  division,
+  division = NULL,
   update_cycle,
   user_id
 )
 }
+\arguments{
+\item{app_id}{Optional integer scalar. Existing \code{app_id} to update, or \code{NULL}
+to insert a new application.}
+
+\item{app_name}{Character scalar. Application display name.}
+
+\item{app_url}{Character scalar. Application URL.}
+
+\item{app_active}{Integer or logical scalar. Active status flag (\code{1}/\code{0}).}
+
+\item{version}{Character scalar. Application version string.}
+
+\item{team}{Character scalar. Owning team name.}
+
+\item{division}{Optional character scalar. Retained for legacy callers.}
+
+\item{update_cycle}{Character scalar. Update frequency description.}
+
+\item{user_id}{Integer scalar. Canonical \code{user_id} of the acting user.}
+}
+\value{
+Integer scalar count of rows affected.
+}
 \description{
-Upsert Application Details
+Inserts a new application row into \verb{[app_list]} when \code{app_id} is \code{NULL},
+\code{NA}, or empty, or updates the existing row otherwise.
 }

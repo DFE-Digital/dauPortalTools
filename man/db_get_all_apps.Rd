@@ -6,6 +6,10 @@
 \usage{
 db_get_all_apps()
 }
+\value{
+A \code{data.frame} of registered applications.
+}
 \description{
-Retrieve All Registered Apps
+Queries \verb{[app_list]} within \code{utils_resolve_schema("db_schema_01sr")},
+ordered alphabetically by \code{app_name}.
 }

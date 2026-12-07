@@ -9,9 +9,10 @@ log_event(message, type = 0, debug = FALSE)
 \arguments{
 \item{message}{Character scalar. Message to log.}
 
-\item{type}{Int scalar. Default 0 = Info, 1 = Warning, 2 = Error.}
+\item{type}{Integer scalar. Default \code{0} = Info, \code{1} = Warning, \code{2} = Error.}
 
-\item{debug}{Logical. If TRUE, message is only logged when debug_toggle is enabled.}
+\item{debug}{Logical. If \code{TRUE}, message is only logged when \code{debug_toggle}
+is enabled.}
 }
 \value{
 Invisibly returns \code{NULL}.

@@ -1,81 +1,86 @@
+# ==============================================================================
+# File: R/ui-ru_bi.R
+# Purpose: App-level RISE Universal summary cards, health value boxes, GOR
+#   choropleth heatmap, and hub/event filter inputs.
+#
+# Functions:
+#   - ui_ru_summary()                  : 3-card RISE Universal footprint summary
+#   - ui_ru_health_ui()                : 4-box RISE U portal health UI
+#   - ui_ru_health_server()            : 4-box RISE U portal health server
+#   - ui_ru_gor_heatmap()              : England GOR choropleth heatmap
+#   - ui_ru_filter_hub()               : Dynamic hub selectInput
+#   - ui_ru_filter_event_type()        : Dynamic event type selectInput
+#   - ui_ru_filter_event_sub_variety() : Cascading event sub-variety selectInput
+#
+# Dependencies: bslib, DBI, dplyr, glue, jsonlite, plotly, shiny, shinyGovstyle,
+#               stats, internal (db_ru_hubs_get_all, db_ru_events_get_types, sql_manager, utils_*)
+# ==============================================================================
+
 #' Render RISE Universal Summary Metrics Panel
 #'
-#' Generates an upgraded full-width GOV.UK-styled overview panel displaying programmatic tracking
-#' footprint metrics across the RISE Universal infrastructure layers.
+#' Generates a 3-card GOV.UK-styled overview displaying all-time footprint,
+#' active provisions/open events, and 30-day updates across RISE Universal.
 #'
-#' @param db_get_query Function used to execute the query (default: `utils_db_get_query`).
+#' @param conn_name Character scalar. Database configuration alias passed to
+#'   [sql_manager()]. Defaults to `"dit"`.
+#'
+#' @return A Shiny UI object containing 3 metric cards.
 #' @export
-ru_render_summary <- function(db_get_query = utils_db_get_query) {
+ui_ru_summary <- function(conn_name = "dit") {
   start_time <- Sys.time()
-  log_event("Starting ru_render_summary dashboard calculation pipeline")
-
-  conn <- sql_manager("dit")
+  log_event("Starting ui_ru_summary", debug = TRUE)
   on.exit(
-    {
-      try(DBI::dbDisconnect(conn), silent = TRUE)
-    },
+    log_event(glue::glue(
+      "Finished ui_ru_summary in {round(difftime(Sys.time(), start_time, units = 'secs'), 2)} seconds"
+    )),
     add = TRUE
   )
 
-  # Resolve schema and wrap explicitly as raw SQL so glue_sql does not quote it as a string
-  raw_schema <- utils_resolve_schema("db_schema_01r")
-  # Ensure bracket formatting is clean: [01_r]
-  clean_schema <- gsub("[\\[\\]]", "", raw_schema)
-  schema_prefix <- DBI::SQL(paste0("[", clean_schema, "]"))
-
-  sql_command <- glue::glue_sql(
-    "
-    SELECT
-      -- 1. All-Time Footprint: Combined rows from both core tracking ledgers
-      (
-        SELECT (SELECT COUNT(*) FROM {schema_prefix}.[ru_events]) + 
-               (SELECT COUNT(*) FROM {schema_prefix}.[ruh_support_records])
-      ) AS all_time_footprint,
-      
-      -- 2. Current Active Context: Combined active provisions and open/non-completed events
-      (
-        SELECT (SELECT COUNT(*) FROM {schema_prefix}.[ruh_support_records] WHERE ISNULL([ruhsr_active], 0) = 1) + 
-               (SELECT COUNT(*) FROM {schema_prefix}.[ru_events] WHERE ISNULL([ruev_completed], 0) <> 1)
-      ) AS active_live_footprint,
-      
-      -- 3. Rolling Window: Every single creation/edit transaction across all editable tables over the last month
-      (
-        SELECT ISNULL(SUM(cnt), 0)
-        FROM (
-          -- Core Events Logging Table
-          SELECT COUNT(*) AS cnt FROM {schema_prefix}.[ru_events] 
-          WHERE [created_date] >= DATEADD(DAY, -30, GETDATE()) 
-             OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
-          
-          UNION ALL
-          
-          -- Hubs Support Provisions Records Table
-          SELECT COUNT(*) AS cnt FROM {schema_prefix}.[ruh_support_records] 
-          WHERE [created_date] >= DATEADD(DAY, -30, GETDATE()) 
-             OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
-             
-          UNION ALL
-          
-          -- Hubs Management Records Table
-          SELECT COUNT(*) AS cnt FROM {schema_prefix}.[ruh_lead_schools]
-          WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
-             OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
-             
-          UNION ALL
-          
-          -- Sub-Varieties & Lookup Configuration Tables
-          SELECT COUNT(*) AS cnt FROM {schema_prefix}.[ru_event_sub_varieties] 
-          WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
-        ) transaction_union
-      ) AS updates_this_month
-    ",
-    .con = conn
-  )
+  schema <- utils_resolve_schema("db_schema_01r")
 
   summary_data <- tryCatch(
-    DBI::dbGetQuery(conn, sql_command),
+    {
+      conn <- sql_manager(conn_name)
+      on.exit(try(DBI::dbDisconnect(conn), silent = TRUE), add = TRUE)
+
+      sql_command <- glue::glue_sql(
+        "
+        SELECT
+          (
+            SELECT (SELECT COUNT(*) FROM {`schema`}.[ru_events]) +
+                   (SELECT COUNT(*) FROM {`schema`}.[ruh_support_records])
+          ) AS [all_time_footprint],
+          (
+            SELECT (SELECT COUNT(*) FROM {`schema`}.[ruh_support_records] WHERE ISNULL([ruhsr_active], 0) = 1) +
+                   (SELECT COUNT(*) FROM {`schema`}.[ru_events] WHERE ISNULL([ruev_completed], 0) <> 1)
+          ) AS [active_live_footprint],
+          (
+            SELECT ISNULL(SUM(cnt), 0)
+            FROM (
+              SELECT COUNT(*) AS cnt FROM {`schema`}.[ru_events]
+              WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
+                 OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
+              UNION ALL
+              SELECT COUNT(*) AS cnt FROM {`schema`}.[ruh_support_records]
+              WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
+                 OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
+              UNION ALL
+              SELECT COUNT(*) AS cnt FROM {`schema`}.[ru_lead_schools]
+              WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
+                 OR [modified_date] >= DATEADD(DAY, -30, GETDATE())
+              UNION ALL
+              SELECT COUNT(*) AS cnt FROM {`schema`}.[ru_event_sub_varieties]
+              WHERE [created_date] >= DATEADD(DAY, -30, GETDATE())
+            ) transaction_union
+          ) AS [updates_this_month];
+        ",
+        .con = conn
+      )
+
+      utils_db_get_query(conn, sql_command)
+    },
     error = function(e) {
-      log_event(glue::glue("Error fetching RISE summary metrics: {e$message}"))
+      log_event(paste0("ui_ru_summary failed: ", e$message), type = 2)
       data.frame(
         all_time_footprint = NA_integer_,
         active_live_footprint = NA_integer_,
@@ -93,10 +98,14 @@ ru_render_summary <- function(db_get_query = utils_db_get_query) {
   ]))
 
   fmt <- function(x) {
-    if (is.na(x)) "—" else prettyNum(x, big.mark = ",", preserve.width = "none")
+    if (is.na(x)) {
+      "\u2014"
+    } else {
+      prettyNum(x, big.mark = ",", preserve.width = "none")
+    }
   }
 
-  ui <- shinyGovstyle::gov_main_layout(
+  shinyGovstyle::gov_main_layout(
     bslib::layout_column_wrap(
       width = 1 / 3,
       bslib::card(
@@ -137,25 +146,20 @@ ru_render_summary <- function(db_get_query = utils_db_get_query) {
       )
     )
   )
-
-  log_event(glue::glue(
-    "Finished ru_render_summary in {round(difftime(Sys.time(), start_time, units = 'secs'), 2)} seconds"
-  ))
-  return(ui)
 }
 
-#' RISE Universal Hubs Portal Health UI
+#' RISE Universal Hubs Portal Health Value Boxes UI
 #'
-#' @param id Character module namespace ID.
+#' @param id Character scalar. Module namespace ID.
+#' @return A `bslib::layout_columns` containing 4 value boxes.
+#' @seealso [ui_ru_health_server()]
 #' @export
-ru_portal_health_ui <- function(id) {
+ui_ru_health_ui <- function(id) {
   ns <- shiny::NS(id)
 
   bslib::layout_columns(
     col_widths = c(3, 3, 3, 3),
     gap = "1rem",
-
-    # 1. Designated Hubs
     bslib::value_box(
       title = "Designated Hubs",
       value = shiny::textOutput(ns("n_hubs")),
@@ -163,8 +167,6 @@ ru_portal_health_ui <- function(id) {
       showcase = shiny::icon("building-columns"),
       theme = "primary"
     ),
-
-    # 2. Lead Schools
     bslib::value_box(
       title = "Active Lead Entities",
       value = shiny::textOutput(ns("n_leads")),
@@ -172,8 +174,6 @@ ru_portal_health_ui <- function(id) {
       showcase = shiny::icon("school"),
       theme = "info"
     ),
-
-    # 3. Events & Engagements
     bslib::value_box(
       title = "Recorded Engagements",
       value = shiny::textOutput(ns("n_events")),
@@ -181,8 +181,6 @@ ru_portal_health_ui <- function(id) {
       showcase = shiny::icon("calendar-check"),
       theme = "light"
     ),
-
-    # 4. Activity & Assurance
     bslib::value_box(
       title = "Monthly Activity",
       value = shiny::textOutput(ns("n_month_updates")),
@@ -193,99 +191,105 @@ ru_portal_health_ui <- function(id) {
   )
 }
 
-#' RISE Universal Hubs Portal Health Server
+#' RISE Universal Hubs Portal Health Value Boxes Server
 #'
-#' @param id Character module namespace ID.
+#' @param id Character scalar. Module namespace ID matching [ui_ru_health_ui()].
+#' @param conn_name Character scalar. Database configuration alias passed to
+#'   [sql_manager()]. Defaults to `"dit"`.
+#' @return A `shiny::moduleServer` instance.
+#' @seealso [ui_ru_health_ui()]
 #' @export
-ru_portal_health_server <- function(id) {
+ui_ru_health_server <- function(id, conn_name = "dit") {
   shiny::moduleServer(id, function(input, output, session) {
-    # Establish connection and register disconnection on session teardown
-    conn <- sql_manager("dit")
-    session$onSessionEnded(function() {
-      try(DBI::dbDisconnect(conn), silent = TRUE)
-    })
-
     health_metrics <- shiny::reactive({
-      start_of_month <- as.character(lubridate::floor_date(Sys.Date(), "month"))
+      start_of_month <- format(Sys.Date(), "%Y-%m-01")
       schema <- utils_resolve_schema("db_schema_01r")
 
-      query <- glue::glue(
-        "
-        SELECT 
-          -- Hubs (excluding fallback hub 0)
-          (SELECT COUNT(DISTINCT ruhb_id) FROM {schema}.[ruh_hubs] WHERE ruhb_id > 0) AS n_hubs,
-          
-          -- Distinct entities attached to hubs
-          (SELECT COUNT(DISTINCT CONCAT(ruhsr_entity_type, '_', CAST(ruhsr_entity_id AS NVARCHAR(30)))) 
-           FROM {schema}.[ruh_support_records] WHERE ruhsr_active = 1) AS n_hub_entities,
-          
-          -- Active lead schools (corrected table name)
-          (SELECT COUNT(DISTINCT ruhl_id) FROM {schema}.[ru_lead_schools] WHERE ruhl_active = 1) AS n_leads,
-          
-          -- Active schools supported through records
-          (SELECT COUNT(DISTINCT ruhsr_entity_id) FROM {schema}.[ruh_support_records] 
-           WHERE ruhsr_entity_type = 'School' AND ruhsr_active = 1) AS n_supported_schools,
-          
-          -- Point-in-time events & participant entities
-          (SELECT COUNT(DISTINCT ruev_id) FROM {schema}.[ru_events]) AS n_events,
-          (SELECT COUNT(DISTINCT CONCAT(ruev_entity_type, '_', CAST(ruev_entity_id AS NVARCHAR(30)))) 
-           FROM {schema}.[ru_events]) AS n_event_entities,
-          
-          -- Updates logged this month across matrices
-          ((SELECT COUNT(*) FROM {schema}.[ruh_support_records] 
-            WHERE created_date >= '{start_of_month}' OR modified_date >= '{start_of_month}') +
-           (SELECT COUNT(*) FROM {schema}.[ru_events] 
-            WHERE created_date >= '{start_of_month}' OR modified_date >= '{start_of_month}')
-          ) AS n_month_updates,
-          
-          -- Attention: Active support records missing an allocated lead school
-          (SELECT COUNT(*) FROM {schema}.[ruh_support_records] 
-           WHERE ruhsr_active = 1 AND ruhl_id IS NULL) AS n_unassigned_leads
-      "
-      )
+      tryCatch(
+        {
+          conn <- sql_manager(conn_name)
+          on.exit(try(DBI::dbDisconnect(conn), silent = TRUE), add = TRUE)
 
-      utils_db_get_query(conn, query)
+          query <- glue::glue_sql(
+            "
+            SELECT
+              (SELECT COUNT(DISTINCT [ruhb_id]) FROM {`schema`}.[ruh_hubs] WHERE [ruhb_id] > 0) AS [n_hubs],
+              (SELECT COUNT(DISTINCT CONCAT([ruhsr_entity_type], '_', CAST([ruhsr_entity_id] AS NVARCHAR(30))))
+               FROM {`schema`}.[ruh_support_records] WHERE [ruhsr_active] = 1) AS [n_hub_entities],
+              (SELECT COUNT(DISTINCT [ruhl_id]) FROM {`schema`}.[ru_lead_schools] WHERE [ruhl_active] = 1) AS [n_leads],
+              (SELECT COUNT(DISTINCT [ruhsr_entity_id]) FROM {`schema`}.[ruh_support_records]
+               WHERE [ruhsr_entity_type] = 'School' AND [ruhsr_active] = 1) AS [n_supported_schools],
+              (SELECT COUNT(DISTINCT [ruev_id]) FROM {`schema`}.[ru_events]) AS [n_events],
+              (SELECT COUNT(DISTINCT CONCAT([ruev_entity_type], '_', CAST([ruev_entity_id] AS NVARCHAR(30))))
+               FROM {`schema`}.[ru_events]) AS [n_event_entities],
+              ((SELECT COUNT(*) FROM {`schema`}.[ruh_support_records]
+                WHERE [created_date] >= {start_of_month} OR [modified_date] >= {start_of_month}) +
+               (SELECT COUNT(*) FROM {`schema`}.[ru_events]
+                WHERE [created_date] >= {start_of_month} OR [modified_date] >= {start_of_month})
+              ) AS [n_month_updates],
+              (SELECT COUNT(*) FROM {`schema`}.[ruh_support_records]
+               WHERE [ruhsr_active] = 1 AND [ruhl_id] IS NULL) AS [n_unassigned_leads];
+            ",
+            .con = conn
+          )
+
+          utils_db_get_query(conn, query)
+        },
+        error = function(e) {
+          log_event(paste0("ui_ru_health_server failed: ", e$message), type = 2)
+          data.frame(
+            n_hubs = 0L,
+            n_hub_entities = 0L,
+            n_leads = 0L,
+            n_supported_schools = 0L,
+            n_events = 0L,
+            n_event_entities = 0L,
+            n_month_updates = 0L,
+            n_unassigned_leads = 0L
+          )
+        }
+      )
     })
 
     output$n_hubs <- shiny::renderText({
-      format(health_metrics()$n_hubs %||% 0, big.mark = ",")
+      format(health_metrics()$n_hubs %||% 0L, big.mark = ",")
     })
 
     output$n_hub_entities <- shiny::renderText({
       paste(
-        format(health_metrics()$n_hub_entities %||% 0, big.mark = ","),
+        format(health_metrics()$n_hub_entities %||% 0L, big.mark = ","),
         "entities attached"
       )
     })
 
     output$n_leads <- shiny::renderText({
-      format(health_metrics()$n_leads %||% 0, big.mark = ",")
+      format(health_metrics()$n_leads %||% 0L, big.mark = ",")
     })
 
     output$n_supported_schools <- shiny::renderText({
       paste(
-        format(health_metrics()$n_supported_schools %||% 0, big.mark = ","),
+        format(health_metrics()$n_supported_schools %||% 0L, big.mark = ","),
         "schools receiving support"
       )
     })
 
     output$n_events <- shiny::renderText({
-      format(health_metrics()$n_events %||% 0, big.mark = ",")
+      format(health_metrics()$n_events %||% 0L, big.mark = ",")
     })
 
     output$n_event_entities <- shiny::renderText({
       paste(
-        format(health_metrics()$n_event_entities %||% 0, big.mark = ","),
+        format(health_metrics()$n_event_entities %||% 0L, big.mark = ","),
         "entities involved"
       )
     })
 
     output$n_month_updates <- shiny::renderText({
-      format(health_metrics()$n_month_updates %||% 0, big.mark = ",")
+      format(health_metrics()$n_month_updates %||% 0L, big.mark = ",")
     })
 
     output$n_unassigned_leads <- shiny::renderText({
-      unassigned <- health_metrics()$n_unassigned_leads %||% 0
+      unassigned <- health_metrics()$n_unassigned_leads %||% 0L
       paste(unassigned, "records without lead school")
     })
   })
@@ -293,21 +297,23 @@ ru_portal_health_server <- function(id) {
 
 #' Render Fast England GOR Choropleth Heatmap
 #'
-#' @param data Data frame with columns: gor_name, n_hubs, n_supported_entities,
-#'   n_lead_entities, n_events, n_event_entities.
-#' @param geojson_source Pre-parsed GeoJSON list or file path.
-#' @param height Canvas height in pixels. Default is 480.
-#' @return An interactive plotly htmlwidget object.
+#' @param data `data.frame` with columns `gor_name`, `n_hubs`,
+#'   `n_supported_entities`, `n_lead_entities`, `n_events`, `n_event_entities`
+#'   (as returned by [db_ru_support_get_regional_summary()]).
+#' @param geojson_source Pre-parsed GeoJSON list or file path. Defaults to
+#'   `"data/england_regions.geojson"`.
+#' @param height Canvas height in pixels. Defaults to `480`.
+#'
+#' @return An interactive `plotly` htmlwidget.
+#' @seealso [db_ru_support_get_regional_summary()]
 #' @export
 ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
-  # 1. Standardize and compute total activity metric
-  clean_data <- data %>%
+  clean_data <- data |>
     dplyr::filter(
       !gor_name %in% c("Not Applicable", "Wales (pseudo)", "", NA)
-    ) %>%
+    ) |>
     dplyr::mutate(
       total_activity = n_events + n_supported_entities,
-      # Harmonize Yorkshire name to match ONS boundary conventions (Capital 'The')
       match_name = ifelse(
         tolower(gor_name) == "yorkshire and the humber",
         "Yorkshire and The Humber",
@@ -315,16 +321,15 @@ ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
       ),
       hover_text = glue::glue(
         "<b>{gor_name}</b><br>",
-        "<span style='color:#b1b4b6;'>━━━━━━━━━━━━━━━━━━━━</span><br>",
+        "<span style='color:#b1b4b6;'>\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span><br>",
         "<b>Total Activity:</b> {format(total_activity, big.mark = ',')}<br>",
-        "  • Supported Entities: {format(n_supported_entities, big.mark = ',')}<br>",
-        "  • Events: {format(n_events, big.mark = ',')}<br>",
+        "  \u2022 Supported Entities: {format(n_supported_entities, big.mark = ',')}<br>",
+        "  \u2022 Events: {format(n_events, big.mark = ',')}<br>",
         "<b>Active Hubs:</b> {format(n_hubs, big.mark = ',')}<br>",
         "<b>Lead Entities:</b> {format(n_lead_entities, big.mark = ',')}<extra></extra>"
       )
     )
 
-  # 2. Resolve cached GeoJSON (avoiding disk reads if passed from global.R)
   gor_geojson <- if (is.list(geojson_source)) {
     geojson_source
   } else if (is.character(geojson_source) && file.exists(geojson_source)) {
@@ -333,8 +338,7 @@ ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
     jsonlite::fromJSON("data/england_regions.geojson", simplifyVector = FALSE)
   }
 
-  # 3. Fast Plotly trace with static geographic bounds
-  plotly::plot_ly(height = height) %>%
+  plotly::plot_ly(height = height) |>
     plotly::add_trace(
       type = "choropleth",
       geojson = gor_geojson,
@@ -344,15 +348,15 @@ ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
       hovertemplate = "%{text}",
       featureidkey = "properties.RGN23NM",
       colorscale = list(
-        list(0, "#f3f2f1"), # GOV.UK light grey
+        list(0, "#f3f2f1"),
         list(0.3, "#bdd7ee"),
         list(0.7, "#2b8cc4"),
-        list(1, "#003078") # DfE deep navy
+        list(1, "#003078")
       ),
       marker = list(
         line = list(width = 1, color = "#0b0c0c")
       )
-    ) %>%
+    ) |>
     plotly::colorbar(
       title = list(
         text = "Total Activity<br>(Events + Support)",
@@ -360,7 +364,7 @@ ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
       ),
       len = 0.7,
       thickness = 14
-    ) %>%
+    ) |>
     plotly::layout(
       geo = list(
         scope = "europe",
@@ -372,9 +376,84 @@ ui_ru_gor_heatmap <- function(data, geojson_source = NULL, height = 480) {
         showland = FALSE
       ),
       margin = list(l = 0, r = 0, t = 5, b = 0)
-    ) %>%
+    ) |>
     plotly::config(
       displayModeBar = FALSE,
       responsive = TRUE
     )
+}
+
+#' Build a Dynamic Hub Selection Input
+#'
+#' Populates a `shiny::selectInput()` directly from [db_ru_hubs_get_all()].
+#'
+#' @param id Character scalar. Shiny input ID.
+#' @param label Character scalar. Input label. Defaults to `"Select Hub Framework:"`.
+#' @param include_all Logical scalar. Prepend an `"All Hub Regions"` option.
+#'   Defaults to `TRUE`.
+#'
+#' @return A `shiny::selectInput` element.
+#' @seealso [db_ru_hubs_get_all()], [ui_ru_filter_event_type()]
+#' @export
+ui_ru_filter_hub <- function(
+  id,
+  label = "Select Hub Framework:",
+  include_all = TRUE
+) {
+  hubs_df <- db_ru_hubs_get_all()
+
+  choices <- if (!is.null(hubs_df) && nrow(hubs_df) > 0L) {
+    stats::setNames(hubs_df$ruhb_id, hubs_df$ruhb_name)
+  } else {
+    character(0)
+  }
+
+  if (isTRUE(include_all)) {
+    choices <- c("All Hub Regions" = "", choices)
+  }
+
+  selected <- if (length(choices) > 0L) unname(choices[1]) else NULL
+  shiny::selectInput(id, label, choices = choices, selected = selected)
+}
+
+#' Build a Dynamic Event Type Selection Input
+#'
+#' Populates a `shiny::selectInput()` directly from [db_ru_events_get_types()].
+#'
+#' @param id Character scalar. Shiny input ID.
+#' @param label Character scalar. Input label. Defaults to
+#'   `"Select Event Interaction Category:"`.
+#'
+#' @return A `shiny::selectInput` element.
+#' @seealso [db_ru_events_get_types()], [ui_ru_filter_event_sub_variety()]
+#' @export
+ui_ru_filter_event_type <- function(
+  id,
+  label = "Select Event Interaction Category:"
+) {
+  evt_df <- db_ru_events_get_types()
+
+  choices <- if (!is.null(evt_df) && nrow(evt_df) > 0L) {
+    stats::setNames(evt_df$ruevt_id, evt_df$ruevt_name)
+  } else {
+    character(0)
+  }
+
+  selected <- if (length(choices) > 0L) unname(choices[1]) else NULL
+  shiny::selectInput(id, label, choices = choices, selected = selected)
+}
+
+#' Build a Cascading Event Sub-Variety Selection Input
+#'
+#' @param id Character scalar. Shiny input ID.
+#' @param label Character scalar. Input label. Defaults to `"Event Cohort / Sub-Variety:"`.
+#'
+#' @return A `shiny::selectInput` element initialised with empty choices.
+#' @seealso [ui_ru_filter_event_type()]
+#' @export
+ui_ru_filter_event_sub_variety <- function(
+  id,
+  label = "Event Cohort / Sub-Variety:"
+) {
+  shiny::selectInput(id, label, choices = character(0))
 }
